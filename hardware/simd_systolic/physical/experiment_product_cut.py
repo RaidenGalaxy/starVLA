@@ -25,6 +25,8 @@ def run(args):
     state=dict(kind='isolated_four_term_product_cut'if args.product_terms==4 else'isolated_two_term_product',
         arithmetic_stages=2,core_period_ns=1,product_kind=args.product_kind,
         first_boundary_product_terms=args.product_terms,local_enable=True,main_source_changed=False,
+        word_local_enable=args.word_local_enable,
+        compressor_42=args.compressor_42,
         physical_frequency_certified=False,steps=[],passed=False)
     def save():
         p=out/'state.json.pending';p.write_text(json.dumps(state,indent=2)+'\n');p.replace(out/'state.json')
@@ -58,6 +60,10 @@ def run(args):
                 raise ValueError('resume source changes stages,period or product boundary')
             if parent.get('product_kind','booth')!=args.product_kind or not functional['functional_passed']:
                 raise ValueError('resume source has another product or no complete functional verification')
+            if parent.get('word_local_enable',False)!=args.word_local_enable:
+                raise ValueError('resume source has different register-word enable policy')
+            if parent.get('compressor_42',False)!=args.compressor_42 or functional.get('compressor_42',False)!=args.compressor_42:
+                raise ValueError('resume source has a different product compression policy')
             if Path(functional['work_directory']).resolve()!=work:
                 raise ValueError('resume label differs from the original qualified source work')
             for step in parent['steps']:
@@ -88,7 +94,9 @@ def run(args):
                 '--integer-conversion-onehot','--registered-integer-prefixes',
                 '--balanced-integer-select','--late-integer-mask','--integer-product-pair',
                 '--integer-product-kind',args.product_kind,'--integer-product-terms',str(args.product_terms),
-                '--local-enable','--physical-target','int64','--functional-only','-j','4'],7200)
+                '--local-enable',*(['--word-local-enable']if args.word_local_enable else[]),
+                *(['--compressor-42']if args.compressor_42 else[]),
+                '--physical-target','int64','--functional-only','-j','4'],7200)
             state['functional_passed']=True;save()
             phase('mapping',[py,'physical/run.py','--target','int64','--stages','2','--rows','1',
                 '--period','1','--label',raw_label,'--rtl-build',work/'.build/alu_2_1x1_ctx_word',
@@ -125,9 +133,13 @@ if __name__=='__main__':
     p.add_argument('--out',type=Path,required=True);p.add_argument('--fpu-snapshot',type=Path)
     p.add_argument('--product-kind',choices=['booth','baugh'],default='booth')
     p.add_argument('--product-terms',type=int,choices=[2,4],default=4)
+    p.add_argument('--word-local-enable',action='store_true',help='distribute exact F2 enables across32-bit integer register words')
+    p.add_argument('--compressor-42',action='store_true',help='use balanced four-row compression without adding a pipeline stage')
     p.add_argument('--resume-source',type=Path,help='reuse completed functional/mapping evidence after a preserved netlist lexer failure')
     a=p.parse_args()
     if not re.fullmatch('[a-z0-9_]+',a.label):p.error('use lowercase letters,digits,underscore')
     if a.product_terms==4 and a.product_kind!='booth':p.error('four-term candidate currently uses Booth')
+    if a.word_local_enable and a.product_terms!=2:p.error('word enables require the two-term candidate')
+    if a.compressor_42 and(a.product_kind!='baugh' or a.product_terms!=2):p.error('four-row compression requires the two-term Baugh candidate')
     if not a.resume_source and not a.fpu_snapshot:p.error('a fresh candidate requires --fpu-snapshot')
     run(a)

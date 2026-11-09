@@ -6,6 +6,7 @@ read_liberty $::env(SIMD_LIB)
 read_db $::env(SIMD_OUT)/seed.odb
 read_sdc $::env(SIMD_OUT)/design.sdc
 set_propagated_clock [all_clocks]
+source $::env(SIMD_SET_RC)
 set_wire_rc -signal -layer M3
 set_wire_rc -clock -layer M5
 set_dont_use [get_lib_cells {*/*x1p*_ASAP7* */*xp*_ASAP7* */SDF* */ICG*}]

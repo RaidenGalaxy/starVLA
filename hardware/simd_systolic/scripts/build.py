@@ -31,7 +31,7 @@ def rtl_digest(paths,headers=None):
         h.update(p.name.encode()+b'\0'+p.read_bytes())
     return h.hexdigest()
 
-def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None):
+def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None,wave_trace=False):
     require_f2(stages)
     validate_dram(ROOT/'configs/ddr4.ini')
     frozen=None
@@ -56,6 +56,9 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     if sram_latency!=1:suffix+=f'_sram{sram_latency}'
     if label:suffix+='_'+label
     if coverage:suffix+='_coverage'
+    if wave_trace:
+        if kind!='gemm':raise ValueError('wave tracing currently supports the GEMM harness')
+        suffix+='_vcd'
     if sim_threads!=1:suffix+=f'_mt{sim_threads}'
     dest=ROOT/f'.build/{"qualified_"if identity else""}{kind}_{stages}_{rows}x{cols}{suffix}'
     dest.mkdir(parents=True,exist_ok=True)
@@ -91,6 +94,8 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     for emitted,expected in zip(cap.get('format_capabilities',[]),cap['hardware_contract']['formats']):
         if any(emitted[k]!=expected[k]for k in emitted):raise ValueError('generated RTL arithmetic capability differs from software contract')
     cap['code_coverage_instrumented']=coverage
+    cap['wave_trace_instrumented']=wave_trace
+    if wave_trace:cap['wave_trace_sampling']='pre-edge at time_ps*1000 fs; post-edge at time_ps*1000+1 fs'
     cap['code_coverage_types']=['line','expression','toggle']if coverage else[]
     cap['code_coverage_max_width']=512 if coverage else None
     if frozen:cap['verification_cohort_sha256']=frozen['cohort_sha256']
@@ -162,6 +167,7 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
              *map(str,inputs),str(bench/main.name)]
         cap['verilation_mode']='hierarchical'if hierarchical else'flat'
         if coverage:cmd+=['--coverage-line','--coverage-expr','--coverage-toggle','--coverage-underscore','--coverage-max-width','512']
+        if wave_trace:cmd+=['--trace-vcd','--trace-depth','4','--trace-underscore','--trace-max-array','1','--trace-max-width','512']
         if hierarchical:cmd+=['--hierarchical',str(control)]
         if sim_threads!=1:cmd+=['--threads',str(sim_threads),'--hierarchical-threads',str(sim_threads),'--stats']
         if kind in ('system','gemm'):
@@ -192,5 +198,6 @@ if __name__=='__main__':
     p.add_argument('--physical-snapshot',type=Path);p.add_argument('--sram-latency',type=int,default=1)
     p.add_argument('--coverage',action='store_true',help='independent line/expression/toggle coverage build; SIMD_CODE_COVERAGE selects each output file')
     p.add_argument('--cohort',type=Path,help='refuse source changes before or during this build')
+    p.add_argument('--wave-trace',action='store_true',help='GEMM VCD observation build; SIMD_VCD selects the optional waveform output')
     p.add_argument('--label',help='retain an independent simulator snapshot for long evaluations');a=p.parse_args()
-    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort))
+    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort,a.wave_trace))

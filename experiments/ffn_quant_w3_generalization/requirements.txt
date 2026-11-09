@@ -1,0 +1,12 @@
+# Use the existing .venv and the frozen W4 runtime; do not upgrade for this run.
+torch==2.6.0+cpu
+transformers==4.57.0
+numpy==1.26.4
+Pillow==12.3.0
+scipy==1.14.1
+matplotlib==3.11.2
+safetensors==0.8.0
+tokenizers==0.22.2
+qwen-vl-utils==0.0.14
+huggingface-hub==0.36.2
+pyarrow==25.0.1

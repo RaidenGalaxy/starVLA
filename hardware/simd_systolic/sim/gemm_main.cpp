@@ -6,6 +6,9 @@
 #include "ports.hpp"
 #include "dram_adapter.hpp"
 #include "clocking.hpp"
+#if VM_TRACE
+#include "verilated_vcd_c.h"
+#endif
 #ifndef SIMULATION_THREADS
 #define SIMULATION_THREADS 1
 #endif
@@ -36,6 +39,9 @@ struct Descriptor {unsigned fmt,m,n,k,tag;uint64_t a,b,c,as,bs,cs;bool weight4=f
 class Simulation {
  public:
  VGemmSystem d;uint64_t now=0,ct=0,mt=0,dt=0,ch,mh,dp=0,start=0,submitted=0;
+#if VM_TRACE
+ std::unique_ptr<VerilatedVcdC> waveform;
+#endif
  uint64_t readRequests=0,writeRequests=0,writeBytes=0,commandCount=0;
  uint64_t epochWriteRequests=0,epochWriteBytes=0,oldReadBursts=0,oldWriteBursts=0;
  uint64_t descriptorReadStart=0,descriptorWriteStart=0;unsigned epoch=0;
@@ -62,6 +68,12 @@ class Simulation {
   d.io_memoryResponse_valid=0;d.io_writeRequest_ready=0;d.io_writeData_ready=0;d.io_writeResponse_valid=0;
 #if HAS_SCRATCHPAD
   d.io_scratch_valid=0;d.io_scratchResult_ready=0;
+#endif
+#if VM_TRACE
+  if(const auto* path=std::getenv("SIMD_VCD")){
+   waveform=std::make_unique<VerilatedVcdC>();d.trace(waveform.get(),4);
+   waveform->set_time_unit("1fs");waveform->set_time_resolution("1fs");waveform->open(path);
+  }
 #endif
   if(cfg!="-"){
    std::filesystem::create_directories(out);
@@ -102,6 +114,11 @@ class Simulation {
   d.io_writeResponse_valid=!writes.empty();d.io_writeResponse_bits_id=0;
   d.io_writeResponse_bits_error=!writes.empty()&&writeFaults.count(writes.front());
   simdEval(d);commandAccepted=mr&&d.io_command_valid&&d.io_command_ready;
+#if VM_TRACE
+  // A 1 fs sampling offset preserves both pre-edge handshakes and post-edge
+  // state without changing the simulated clocks, stimulus or RNG sequence.
+  if(waveform)waveform->dump(now*1000);
+#endif
   if(commandAccepted&&!timerStarted){
    start=now;timerStarted=true;std::cout<<"T "<<d.io_command_bits_tag<<' '<<start<<'\n';
   }
@@ -171,6 +188,9 @@ class Simulation {
   if(t==ct){d.io_coreClock=!d.io_coreClock;ct+=ch;}
   if(t==mt){d.io_memoryClock=!d.io_memoryClock;mt+=mh;if(!d.io_memoryClock){random();d.io_done_ready=(rng&3)!=0;}}
   simdEval(d);
+#if VM_TRACE
+  if(waveform)waveform->dump(now*1000+1);
+#endif
   if(rr){
    ++readDataBeats;
    readMask|=1u<<readBeat;
@@ -280,12 +300,18 @@ class Simulation {
   std::cout<<"S "<<start<<' '<<submitted<<' '<<now<<' '<<readRequests<<' '<<writeRequests<<' '<<writeBytes<<' '
    <<(oldReadBursts+(dram?dram->GetReadBursts():0))<<' '<<(oldWriteBursts+(dram?dram->GetWriteBursts():0))<<'\n';
   simdWriteCoverage();d.final();
+#if VM_TRACE
+  if(waveform){waveform->flush();waveform->close();}
+#endif
  }
 };
 int main(int argc,char**argv){
  try{
   if(argc!=7){std::cerr<<"usage: gemm_sim trace core_ps memory_ps dram_ini_or_- dram_out seed\n";return 2;}
   Verilated::commandArgs(argc,argv);simdConfigureAssertions();Verilated::threadContextp()->threads(SIMULATION_THREADS);
+#if VM_TRACE
+  Verilated::traceEverOn(true);
+#endif
   Simulation s(std::stoull(argv[2]),std::stoull(argv[3]),argv[4],argv[5],std::stoul(argv[6]));
   SimdCoverageSave coverage;
   std::ifstream f(argv[1]);if(!f)throw std::runtime_error("trace not found");std::string line;

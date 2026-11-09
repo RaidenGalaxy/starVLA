@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'),str(ROOT/'python'),str(ROOT/'physical')]
-from freeze_verification import verify
+from cohort_evidence import load_cohort
 from simd_eval.architecture import ARCH
 from sram_package import load_package
 
@@ -52,8 +52,8 @@ def suite(directory,passed_key,required_count):
         failed_steps=failed,evidence=evidence(path))
 
 
-def run(out):
-    cohort=verify(out/'functional/cohort.json')
+def run(out,historical=False):
+    cohort=load_cohort(out/'functional/cohort.json',historical)
     tool_tests=read(out/'physical_tool_tests.json')
     if tool_tests:
         if sha(tool_tests['log'])!=tool_tests['log_sha256']:
@@ -82,6 +82,52 @@ def run(out):
         raise ValueError('generated macro regression identity changed')
     regular=suite(out/'functional','functional_passed',57)
     generated=suite(out/'generated_sram_gemm','functional_model_passed',14)
+    current_directory=out/'functional_current_20261106'
+    current_regression=None
+    if(current_directory/'cohort.json').is_file():
+        current_cohort=load_cohort(current_directory/'cohort.json',True)
+        current_regression=suite(current_directory,'functional_passed',57)
+        current_acceptance=read(current_directory/'acceptance.json')
+        if current_acceptance and current_acceptance['cohort_sha256']!=current_cohort['cohort_sha256']:
+            raise ValueError('new functional suite source cohort changed')
+        current_regression.update(cohort=evidence(current_directory/'cohort.json'),
+            source_cohort_sha256=current_cohort['cohort_sha256'],
+            current_workspace_matches_cohort=current_cohort['current_workspace_matches_cohort'],
+            physical_frequency_certified=False)
+        audit_path=out/'functional_current_20261106_audit1/verification.json'
+        current_audit=read(audit_path)
+        if current_audit:
+            for path,digest in current_audit['evidence'].items():
+                if sha(path)!=digest:raise ValueError('current suite completion audit changed: '+path)
+            if not current_audit['passed']or current_audit['source_cohort_sha256']!=current_cohort['cohort_sha256']:
+                raise ValueError('current suite completion audit has another source')
+            current_regression['read_only_completion_audit']=evidence(audit_path)
+    current_native=None
+    current_native_path=out/'native_current_20261109'
+    if(current_native_path/'state.json').is_file():
+        current_native=dict(state=evidence(current_native_path/'state.json'),
+            verification=evidence(current_native_path/'verification.json'),
+            native2=suite(current_native_path/'native2','functional_model_passed',14),
+            native8_completed=False,physical_frequency_certified=False)
+        current_native['completion_audited']=False
+        native2=read(current_native_path/'native2/acceptance.json')
+        if native2 and(not current_regression or native2['source_cohort_sha256']!=current_regression['source_cohort_sha256']):
+            raise ValueError('current native2 source cohort differs')
+        native_completion=read(current_native_path/'verification.json')
+        if native_completion:
+            if not current_regression or native_completion['source_cohort_sha256']!=current_regression['source_cohort_sha256']:
+                raise ValueError('current native model source cohort differs')
+            for step in native_completion['steps']:
+                if sha(step['log'])!=step['log_sha256']:raise ValueError('current native model execution log changed')
+            current_native['native8_completed']=bool(native_completion['passed'])
+        native_audit_path=out/'native_current_20261109_audit1/verification.json'
+        native_audit=read(native_audit_path)
+        if native_audit:
+            for path,digest in native_audit['evidence'].items():
+                if sha(path)!=digest:raise ValueError('current native model completion evidence changed: '+path)
+            if not native_audit['passed']or native_audit['source_cohort_sha256']!=current_regression['source_cohort_sha256']:
+                raise ValueError('current native model completion audit differs')
+            current_native.update(completion_audited=True,read_only_completion_audit=evidence(native_audit_path))
     derived_path=out/'sram_openfinram_power_access2'
     derived=None;power=None
     if (derived_path/'package.json').exists():
@@ -268,10 +314,11 @@ def run(out):
             logical_roots_and_protected_data_clock_masters_preserved=record['logical_roots_and_protected_data_clock_masters_preserved'],
             timing=record['timing'],physical_frequency_certified=False))
     system_sta=[]
-    for name in('system_control_timing3',):
+    for name in('system_control_timing3','system_weak_drivers1_sta2'):
         record=read(out/name/'verification.json')
         if record is None:continue
-        if record['source_verification_sha256']!=sha(out/'system_control_repair3/verification.json'):
+        expected_parent='system_weak_drivers1/repaired'if name=='system_weak_drivers1_sta2'else'system_control_repair3'
+        if record['source_verification_sha256']!=sha(out/expected_parent/'verification.json'):
             raise ValueError('system STA has another repaired checkpoint parent')
         if not latest or record['physical_macro_package_manifest_sha256']!=latest['manifest_sha256']:
             raise ValueError('system STA has another physical macro')
@@ -324,6 +371,30 @@ def run(out):
     if async_correction:
         from async_mapping_policy import validate_checkpoint
         validate_checkpoint(correction_path.parent,async_correction)
+    gate_summaries={}
+    for gate_name in('system_gates_corrected3','system_gates_corrected4','system_gates_weak6','system_gates_critical8'):
+        gate_path=out/gate_name/'verification.json'
+        gate=read(gate_path)
+        if gate is None:continue
+        if (gate['arithmetic_stages'],gate['core_period_ps'],gate['memory_period_ps'],gate['dram_period_ps'])!=(2,1000,2000,1000):
+            raise ValueError('system gate regression changed architecture constraints')
+        if sha(gate['source_correction_verification'])!=gate['source_correction_verification_sha256']:
+            raise ValueError('system gate export parent changed')
+        if gate['passed']and (not all(c['passed']for c in gate['cases'])or
+                any(s['returncode']or s['timed_out']for s in gate['steps'])):
+            raise ValueError('system gate failure was relabeled as passed')
+        for path,digest in gate['evidence'].items():
+            if sha(path)!=digest:raise ValueError('system gate evidence changed: '+path)
+        for step in gate['steps']:
+            if sha(step['log'])!=step['log_sha256']:raise ValueError('system gate execution log changed')
+        for case in gate['cases']:
+            if sha(case['trace'])!=case['trace_sha256']:raise ValueError('system gate trace changed')
+            if case.get('qualified_metrics')and sha(case['qualified_metrics'])!=case['qualified_metrics_sha256']:
+                raise ValueError('system gate reference metrics changed')
+        gate_summaries[gate_name]=dict(passed=gate['passed'],cases_passed=sum(c['passed']for c in gate['cases']),
+            cases_required=len(gate['cases']),zero_delay_gate_simulation=gate['zero_delay_gate_simulation'],
+            source_netlist_sha256=gate['source_netlist_sha256'],evidence=evidence(gate_path),
+            physical_frequency_certified=False,sram_transistor_behavior_verified=False)
     groups={
         'two_stage_arithmetic':['alu','alu_stall','alu_idle_resume','f2_reference'],
         'pe_array':['check_pe','check_pe_state','check_ii','check_array','check_array_events',
@@ -344,6 +415,9 @@ def run(out):
             required_steps=names,pending_steps=pending,failed_steps=failed)
     matrix=dict(schema_version=1,architecture=ARCH,
         source_cohort_sha256=cohort['cohort_sha256'],
+        evidence_scope=cohort['evidence_scope'],
+        current_workspace_matches_cohort=cohort['current_workspace_matches_cohort'],
+        current_workspace_differences=cohort['current_workspace_differences'],
         generated_macro_package_manifest_sha256=package['manifest_sha256'],
         stages={
             'M0':dict(status='implemented',physical_stage_resume_rejection_checks=resume_guards,
@@ -352,6 +426,7 @@ def run(out):
                 evidence(out/'implementation/source_manifest.json'),evidence(out/'change_inventory.json')]),
             'M1':dict(status='functional_passed_physical_incomplete' if regular['passed'] else 'functional_pending',
                 digital=regular,core_frequency_certified=False,
+                current_source_digital=current_regression,
                 isolated_context_and_fpu_experiment=evidence(out/'pe_ctx_onehot/verification.json'),
                 isolated_all_context_reads_experiment=evidence(out/'pe_ctx_both/verification.json'),
                 isolated_local_format_experiment=evidence(out/'pe_ctx_format2/verification.json'),
@@ -392,6 +467,7 @@ def run(out):
                     'Measured TT/SS/FF Liberty characterization']),
             'M3':dict(status='digital_model_passed' if regular['passed'] and generated['passed'] else 'digital_model_pending',
                 default_macro_interface=regular,generated_macro_2x2=generated,
+                current_source_native_models=current_native,
                 generated_macro_8x8=evidence(out/'generated_sram_gemm8/verification.json'),
                 note='Full57-step suite uses the frozen logical interface; native-pin wrapper additionally passed14 checks in2x2 and all-format descriptor smoke/full128KiB SRAM sweep in8x8. Each report keeps its actual macro package identity.'),
             'M4':dict(status='incomplete',physical_signoff=False,
@@ -407,7 +483,24 @@ def run(out):
                 actual_corrected_system_gate_followup=evidence(out/'system_gate_followup1/state.json'),
                 actual_corrected_system_gate_state=evidence(out/'system_gates_corrected3/state.json'),
                 actual_corrected_system_gate_verification=evidence(out/'system_gates_corrected3/verification.json'),
+                actual_corrected_system_gate_summary=gate_summaries.get('system_gates_corrected3'),
+                actual_latest_control_gate_summary=gate_summaries.get('system_gates_corrected4'),
+                actual_weak_driver_gate_summary=gate_summaries.get('system_gates_weak6'),
+                actual_critical_control_gate_summary=gate_summaries.get('system_gates_critical8'),
                 corrected_system_control_sequence=evidence(out/'system_hotpaths_corrected1/state.json'),
+                continued_corrected_system_control_sequence=evidence(out/'system_hotpaths_corrected2/state.json'),
+                integer_word_enable_experiment=evidence(out/'int64_baugh_word_enable1/state.json'),
+                extracted_integer_eco=evidence(out/'int64_word_extracted_eco3/state.json'),
+                integer_core_power_route=evidence(out/'int64_word_core_power2_pipeline/state.json'),
+                small_overloaded_driver_repair=evidence(out/'system_weak_drivers1/state.json'),
+                small_overloaded_driver_sta_recovery=evidence(out/'system_weak_drivers1_sta2/verification.json'),
+                small_overloaded_driver_export=evidence(out/'system_weak_export4/verification.json'),
+                recovered_integer_eco=evidence(out/'int64_word_eco_recovered4/verification.json'),
+                recovered_integer_power_route=evidence(out/'int64_power_recovered2/verification.json'),
+                integer_compressor42_experiment=evidence(out/'int64_baugh42_word_enable1/state.json'),
+                integer_compressor42_power_eco=evidence(out/'int64_baugh42_eco_pg1/state.json'),
+                critical_control_net_sequence=evidence(out/'system_hotpaths_weak2_sequence/state.json'),
+                separate_current_source_regression=current_regression,
                 legacy_system_timing_results_usable_for_acceptance=False,
                 macro_only_power_connected=bool(power and power['grid_generation_and_connectivity_passed']),
                 macro_power_scope=power['grid_scope']if power else None,
@@ -434,16 +527,22 @@ def run(out):
                     evidence(out/'fp64_onehot_routed_diagnostic.json'),
                     evidence(out/'fp64_optimization_history.json')],
                 remaining=['Complete integrated standard-cell and macro power implementation',
-                    'Revalidate corrected asynchronous system reset behavior and recompute timing',
+                    'Revalidate gate behavior after subsequent ECOs and complete physical timing closure',
                     'Whole PE, 2x2 and 8x8 system placement/routing/extraction',
                     'Setup/hold/TNS/electrical/coverage/route checks at 1ns/2ns',
                     'Qualified SRAM internal evidence and matched PVT corner checks'])},
         functional_categories=categories,
         functional_model_acceptance=regular['passed'] and generated['passed'],
+        current_workspace_functional_acceptance=bool((cohort['current_workspace_matches_cohort']and regular['passed']and generated['passed'])or
+            (current_regression and current_regression['passed']and current_regression['current_workspace_matches_cohort']and
+             current_native and current_native['native2']['passed']and current_native['native8_completed']and current_native['completion_audited'])),
+        current_workspace_main_functional_acceptance=bool(current_regression and current_regression['passed']and current_regression['current_workspace_matches_cohort']),
+        current_source_native_model_acceptance=bool(current_native and current_native['native2']['passed']and current_native['native8_completed']and current_native['completion_audited']),
         full_hardware_plan_complete=False,physical_frequency_certified=False,
         note='Constructed 6T geometry and a logical model do not certify transistor behavior or operating frequency.',
         report_generator=evidence(Path(__file__)))
-    (out/'acceptance_matrix.json').write_text(json.dumps(matrix,indent=2,ensure_ascii=False)+'\n')
+    suffix='_historical'if historical else''
+    (out/('acceptance_matrix'+suffix+'.json')).write_text(json.dumps(matrix,indent=2,ensure_ascii=False)+'\n')
     fields=('stages','rows','cols','descriptors','formats','macs','compute_cycles',
         'elapsed_ps','elapsed_time_origin','command_to_final_drain_ps','final_drain_tail_ps',
         'gmac_s','gops','dma_read_bus_bytes','dma_write_bus_bytes','dma_bus_bandwidth_GB_s',
@@ -470,10 +569,12 @@ def run(out):
                     if prefix=='generated_sram_gemm8'else package['manifest_sha256'])
             measurements.append(sample)
     performance=dict(kind='configured_clock_projection',physical_frequency_certified=False,
+        evidence_scope=cohort['evidence_scope'],source_cohort_sha256=cohort['cohort_sha256'],
+        current_workspace_matches_cohort=cohort['current_workspace_matches_cohort'],
         core_period_ps=1000,memory_period_ps=2000,dram_period_ps=1000,
         dma_per_direction_theoretical_GB_s=8.0,workloads=measurements,
         note='Includes arbitration, partial-word RMW, response waits and final write drain. Different array-size workloads are not a speedup comparison.')
-    (out/'performance_projection.json').write_text(json.dumps(performance,indent=2)+'\n')
+    (out/('performance_projection'+suffix+'.json')).write_text(json.dumps(performance,indent=2)+'\n')
     print(json.dumps(dict(functional_steps=regular['steps'],generated_macro_steps=generated['steps'],
         functional_model_acceptance=matrix['functional_model_acceptance'],full_hardware_plan_complete=False)))
 
@@ -481,4 +582,5 @@ def run(out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,default=ROOT/'artifacts/migration_asap7_f2')
-    run(p.parse_args().out.resolve())
+    p.add_argument('--frozen-evidence',action='store_true',help='authenticate the retained original source snapshot and dependencies; write explicitly historical reports without certifying the current workspace')
+    a=p.parse_args();run(a.out.resolve(),a.frozen_evidence)

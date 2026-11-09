@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'physical')]
-from freeze_verification import verify
+from cohort_evidence import load_cohort
 from report_migration import evidence,sha
 
 FP64=('raw_operands','carry_save_fast','zero_product_fast','prefix_pruned_fast',
@@ -37,8 +37,8 @@ def timing(path):
     return data
 
 
-def run(out):
-    cohort=verify(out/'functional/cohort.json')
+def run(out,historical=False):
+    cohort=load_cohort(out/'functional/cohort.json',historical)
     fp=[];pending=[];failed=[]
     for name in FP64:
         directory=ROOT/('.build/physical/asap7_TT_fp64_2_1x1_1ns_'+name)
@@ -82,12 +82,14 @@ def run(out):
             integrated_into_main_design=False,physical_frequency_certified=False,
             evidence={n:evidence(directory/n)for n in files}))
     result=dict(target_core_period_ns=1,main_source_cohort=cohort['cohort_sha256'],
+        evidence_scope=cohort['evidence_scope'],current_workspace_matches_cohort=cohort['current_workspace_matches_cohort'],
         main_design_changed_by_experiments=False,experiments=fp,pending_cts_variants=pending,
         failed_preflight_variants=failed,
         best_cts_setup_variant=max(fp,key=lambda e:e['setup_wns_ns'])['variant']if fp else None,
         all_variants_timing_closed=False,
         onehot_extracted_followup=evidence(out/'fp64_onehot_routed_diagnostic.json'))
-    (out/'fp64_optimization_history.json').write_text(json.dumps(result,indent=2)+'\n')
+    suffix='_historical'if historical else''
+    (out/('fp64_optimization_history'+suffix+'.json')).write_text(json.dumps(result,indent=2)+'\n')
     entries=[];pending=[];failed=[]
     for name in PE_INTEGER:
         path=out/name/'verification.json'
@@ -151,7 +153,8 @@ def run(out):
     routed=[]
     for name in('local_enable_routed','local_enable_routed_resume1','local_enable_routed_resume2',
             'local_enable_checkpointed_geometry','local_enable_checkpointed_extracted',
-            'observable_cleanup1_geometry','baugh_observable_cleanup1_geometry','baugh_local_enable1_geometry'):
+            'observable_cleanup1_geometry','baugh_observable_cleanup1_geometry','baugh_local_enable1_geometry',
+            'baugh_word_enable1_geometry','baugh42_word_enable1_geometry'):
         directory=ROOT/('.build/physical/asap7_TT_int64_2_1x1_1ns_'+name)
         parent_path=directory/'route_parent.json'
         if not parent_path.is_file():continue
@@ -201,7 +204,10 @@ def run(out):
         routed.append(item)
     result['routed_followups']=routed
     recoveries=[]
-    for name in('safe_names1','observable_cleanup1_export','baugh_observable_cleanup1_export','baugh_local_enable1_export'):
+    for name in('safe_names1','observable_cleanup1_export','baugh_observable_cleanup1_export','baugh_local_enable1_export',
+            'baugh_word_enable1_export','baugh_word_enable1_qualified_extracted_eco2_word_route1_export',
+            'baugh_word_core_power2_withpg1_export','baugh_word_eco_export2',
+            'baugh_word_core_power2_recovered1_export','baugh42_word_enable1_export','baugh42_core_power1_withpg1_export'):
         directory=ROOT/('.build/physical/asap7_TT_int64_2_1x1_1ns_'+name)
         state_path=directory/'recovery_state.json'
         if not state_path.exists():continue
@@ -226,7 +232,10 @@ def run(out):
         recoveries.append(item)
     result['routed_export_recoveries']=recoveries
     rechecks=[]
-    for variant in('safe_names_qualified1','observable_cleanup1_qualified','baugh_observable_cleanup1_qualified','baugh_local_enable1_qualified'):
+    for variant in('safe_names_qualified1','observable_cleanup1_qualified','baugh_observable_cleanup1_qualified','baugh_local_enable1_qualified',
+            'baugh_word_enable1_qualified','baugh_word_enable1_qualified_extracted_eco2_word_route1_qualified',
+            'baugh_word_core_power2_withpg1_qualified','baugh_word_eco_export2_qualified',
+            'baugh_word_core_power2_qualified2','baugh42_word_enable1_qualified','baugh42_core_power1_withpg1_qualified'):
         directory=ROOT/('.build/physical/asap7_TT_int64_2_1x1_1ns_'+variant)
         path=directory/'recheck_verification.json'
         if not path.exists():continue
@@ -237,10 +246,19 @@ def run(out):
         data=json.loads((directory/'timing.json').read_text())
         for name,filename in data['evidence'].items():
             if sha(filename)!=data['evidence_sha256'][name]:raise ValueError('qualified STA evidence changed: '+name)
+        power=data.get('core_power_recheck')
+        if power:
+            for filename,digest in [('design.odb',power['database_sha256']),('finalize.log',power['log_sha256']),
+                    ('finalize.tcl',power['script_sha256'])]:
+                if sha(directory/filename)!=digest:raise ValueError('post-route power recheck changed: '+filename)
+            if not data['power_grid_connectivity_verified']:
+                raise ValueError('post-route power check did not pass')
         rechecks.append(dict(name=variant,evidence=evidence(path),
             setup_wns_ns=record.get('setup_wns_ns'),hold_wns_ns=record.get('hold_wns_ns'),
             tns_ns=record.get('tns_ns'),parasitic_annotation_clean=record.get('parasitic_annotation_clean',False),
             routed_numerical_passed=record['routed_numerical_passed'],setup_hold_closed=record.get('setup_hold_closed',False),
+            electrical_clean=data['electrical_clean'],route_drc_clean=data['route_drc_clean'],
+            power_grid_connectivity_verified=data['power_grid_connectivity_verified'],
             physical_frequency_certified=False))
     result['routed_sta_rechecks']=rechecks
     clock_experiments=[]
@@ -261,7 +279,8 @@ def run(out):
     cleanups=[]
     for variant,cts_variant in(('observable_cleanup1','observable_cleanup1_cts'),
             ('baugh_observable_cleanup1','baugh_observable_cleanup1'),('four_term_cut1','four_term_cut1'),
-            ('baugh_local_enable1','baugh_local_enable1')):
+            ('baugh_local_enable1','baugh_local_enable1'),('baugh_word_enable1','baugh_word_enable1'),
+            ('baugh42_word_enable1','baugh42_word_enable1')):
         directory=ROOT/('.build/physical/asap7_TT_int64_2_1x1_1ns_'+variant)
         proof_path=directory/'observable_cleanup.json'
         if not proof_path.exists():continue
@@ -301,7 +320,7 @@ def run(out):
     result['observable_mapped_cleanups']=cleanups
     cuts=[]
     for sequence,terms in(('int64_four_term_cut1',4),('int64_four_term_recovery1',4),
-            ('int64_baugh_local_enable1',2)):
+            ('int64_baugh_local_enable1',2),('int64_baugh_word_enable1',2),('int64_baugh42_word_enable1',2)):
         directory=out/sequence;path=directory/'state.json'
         if not path.exists():continue
         record=json.loads(path.read_text())
@@ -313,12 +332,16 @@ def run(out):
             completed=record['passed'],active_phase=record.get('active_phase'),
             error=record.get('error'),failed_steps=[s['name']for s in record['steps']if s['returncode']or s['timed_out']],
             functional_passed=record.get('functional_passed',False),
+            word_local_enable=record.get('word_local_enable',False),
+            compressor_42=record.get('compressor_42',False),
             physical_frequency_certified=False,main_source_changed=False)
         functional=directory/'functional/verification.json'
         if functional.exists():
             proof=json.loads(functional.read_text())
             if proof['pipeline_stages']!=2 or proof['integer_product_terms']!=terms:
                 raise ValueError('product-cut functional proof changed pipeline')
+            if proof.get('compressor_42',False)!=record.get('compressor_42',False):
+                raise ValueError('product-cut functional proof has a different compression policy')
             for step in proof['steps']:
                 if sha(step['log'])!=step['log_sha256']:
                     raise ValueError('product-cut functional step changed')
@@ -356,11 +379,13 @@ def run(out):
             item.update(timing=evidence(path),setup_wns_ns=data['setup_wns_ns'],hold_wns_ns=data['hold_wns_ns'])
         pe_followups.append(item)
     result['pe_physical_followups']=pe_followups
-    (out/'pe_and_integer_optimization_history.json').write_text(json.dumps(result,indent=2)+'\n')
+    result.update(evidence_scope=cohort['evidence_scope'],current_workspace_matches_cohort=cohort['current_workspace_matches_cohort'])
+    (out/('pe_and_integer_optimization_history'+suffix+'.json')).write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(dict(fp64_completed=len(fp),pe_integer_completed=len(entries),physical_signoff=False)))
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,default=ROOT/'artifacts/migration_asap7_f2')
-    run(p.parse_args().out.resolve())
+    p.add_argument('--frozen-evidence',action='store_true',help='index experiments against their authenticated retained baseline; write explicitly historical comparison files')
+    a=p.parse_args();run(a.out.resolve(),a.frozen_evidence)

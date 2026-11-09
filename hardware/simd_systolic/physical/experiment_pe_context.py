@@ -65,6 +65,10 @@ def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def run(args):
+    if args.compressor_42 and(not args.integer_product_pair or args.integer_product_kind!='baugh' or args.integer_product_terms!=2):
+        raise ValueError('four-row compression requires the two-term Baugh product experiment')
+    if args.word_local_enable and(not args.local_enable or not args.integer_product_pair or args.integer_product_terms!=2):
+        raise ValueError('word enables require local F2 controls and a two-term product')
     if args.retimed_binary_conversion and(args.integer_conversion_onehot or args.registered_integer_prefixes or args.balanced_integer_select):
         raise ValueError('retimed binary conversion is a separate conversion candidate')
     if args.integer_product_pair and args.integer_fast_sum:
@@ -234,9 +238,14 @@ def run(args):
         arithmetic=work/'src/main/scala/simd/Arithmetic.scala'
         arithmetic.write_text(opcode_transform(arithmetic.read_text()))
         controls.write_text(controls.read_text()+OPCODE_RTL)
+    if args.word_local_enable:
+        from word_local_enable import transform as word_enable_transform
+        arithmetic=work/'src/main/scala/simd/Arithmetic.scala'
+        arithmetic.write_text(word_enable_transform(arithmetic.read_text()))
     if args.integer_product_pair:
-        from signed_product_pair import RTL as PAIR_RTL,baugh_rtl
+        from signed_product_pair import RTL as PAIR_RTL,baugh_rtl,compressor42_rtl
         if args.integer_product_kind=='baugh':PAIR_RTL=baugh_rtl()
+        if args.compressor_42:PAIR_RTL=compressor42_rtl(PAIR_RTL)
         if args.integer_product_terms==4:
             from carry_save_cut import rtl as cut_rtl
             PAIR_RTL=cut_rtl()
@@ -311,6 +320,8 @@ endmodule
     report['integer_product_kind']=args.integer_product_kind if args.integer_product_pair else None
     report['integer_product_terms']=args.integer_product_terms if args.integer_product_pair else None
     report['local_enable']=args.local_enable
+    report['word_local_enable']=args.word_local_enable
+    report['compressor_42']=args.compressor_42
     report['local_fp_opcode']=args.local_fp_opcode
     report['retimed_binary_conversion']=args.retimed_binary_conversion
     report['physical_target']=args.physical_target
@@ -376,7 +387,9 @@ if __name__=='__main__':
     p.add_argument('--integer-product-pair',action='store_true',help='capture signed Booth carry-save terms at the existing first-stage cut and finish MUL/MAC in stage2')
     p.add_argument('--integer-product-kind',choices=['booth','baugh'],default='booth')
     p.add_argument('--integer-product-terms',type=int,choices=[2,4],default=2)
+    p.add_argument('--compressor-42',action='store_true',help='use balanced four-row compression inside the unchanged F2 Baugh product cut')
     p.add_argument('--local-enable',action='store_true',help='replicate existing F2 valid state beside register banks; no arithmetic stage added')
+    p.add_argument('--word-local-enable',action='store_true',help='use independent exact local enables for32-bit integer register words at the existing F2 boundaries')
     p.add_argument('--local-fp-opcode',action='store_true',help='preserve local exact FP opcode normalization, including defaultMAC aliases; no register added')
     p.add_argument('--retimed-binary-conversion',action='store_true',help='prepare binary shift/exponent controls and sticky prefixes at the existing first cut')
     p.add_argument('--physical-target',choices=['pe','int64'],default='pe')

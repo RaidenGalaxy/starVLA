@@ -17,9 +17,22 @@ proc simd_export_connectivity {path} {
 
 proc simd_export_canonical_net_names {out} {
  set block [ord::get_db_block]
- set prefix simd_export_internal_
- foreach net [$block getNets] {
-  if {[string match "$prefix*" [$net getName]]} {error "Canonical naming prefix already exists"}
+ # A routed ECO may already contain canonical names from its parent. Pick
+ # a namespace absent from both net and port names before changing any DB.
+ set generation 0
+ while {true} {
+  set prefix [expr {$generation==0 ? "simd_export_internal_" : "simd_export_pass${generation}_internal_"}]
+  set occupied false
+  foreach net [$block getNets] {
+   if {[string match "$prefix*" [$net getName]]} {set occupied true;break}
+  }
+  if {!$occupied} {
+   foreach port [$block getBTerms] {
+    if {[string match "$prefix*" [$port getName]]} {set occupied true;break}
+   }
+  }
+  if {!$occupied} {break}
+  incr generation
  }
  write_def $out/before_rename.def
  simd_export_connectivity $out/before_connectivity.tcllist

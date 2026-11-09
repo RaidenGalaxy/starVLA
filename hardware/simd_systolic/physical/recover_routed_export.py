@@ -45,6 +45,10 @@ def run(args):
     local=ROOT/'.deps/tools/openroad';env={**os.environ,'LD_LIBRARY_PATH':
         str(local/'opt/or-tools/lib')+':'+str(local/'usr/lib/x86_64-linux-gnu'),
         'SIMD_OUT':str(out),'SIMD_RCX':str(technology['rcx'])}
+    if identity.get('core_power_grid_prepared'):
+        power_proof=Path(identity['core_power_verification'])
+        if sha(power_proof)!=identity['core_power_verification_sha256']:raise ValueError('core PG evidence changed')
+        env['SIMD_SYSTEM']='1' # The shared extraction tail rechecks both PG nets.
     def call(name,command,timeout):
         log=out/(name+'.log');state['active_phase']=name;save()
         with log.open('w')as stream:
@@ -87,6 +91,12 @@ simd_export_canonical_net_names {{{out}}}
         (out/'build_identity.json').write_text(json.dumps(identity,indent=2)+'\n')
         state['canonical_geometry_and_connectivity_preserved']=True;save()
         tail=(ROOT/'physical/run.tcl').read_text().split('define_process_corner -ext_model_index 0 X\n',1)[1]
+        power_checks=''
+        if identity.get('core_power_grid_prepared'):
+            power_checks=f'''check_power_grid -net VDD -error_file {{{out/'final_pdn_VDD.rpt'}}}
+check_power_grid -net VSS -error_file {{{out/'final_pdn_VSS.rpt'}}}
+puts SIMD_FINAL_POWER_GRID_VERIFIED
+'''
         script=out/'extract.tcl';script.write_text(f'''set_thread_count 8
 read_liberty {{{technology['liberty']}}}
 read_db {{{out/'canonical.odb'}}}
@@ -96,6 +106,7 @@ set_propagated_clock [all_clocks]
 source {{{technology['root']/'setRC.tcl'}}}
 set_wire_rc -signal -layer M3
 set_wire_rc -clock -layer M5
+{power_checks}
 define_process_corner -ext_model_index 0 X
 '''+tail)
         shutil.copy2(script,out/'flow.tcl')

@@ -24,6 +24,15 @@ def finalize(out):
     # split option lists while recovering a historical report.
     commands='puts "SIMD_FINAL_SETUP"'+commands.replace('$::env(SIMD_OUT)',str(out))
     macro_library=('read_liberty '+identity['sram_liberty_file']+'\n') if identity['scope'] in ('system','gemm') else ''
+    power_commands=''
+    if identity.get('core_power_grid_prepared'):
+        proof=Path(identity['core_power_verification'])
+        if sha(proof)!=identity['core_power_verification_sha256']or not json.loads(proof.read_text())['passed']:
+            raise ValueError('core power preparation evidence changed')
+        power_commands=f'''check_power_grid -net VDD -error_file {out/'final_pdn_VDD.rpt'}
+check_power_grid -net VSS -error_file {out/'final_pdn_VSS.rpt'}
+puts SIMD_FINAL_POWER_GRID_VERIFIED
+'''
     tcl=out/'finalize.tcl';tcl.write_text(f'''read_liberty {identity['liberty_file']}
 {macro_library}set_cmd_units -time ns -capacitance fF
 read_db {out/'design.odb'}
@@ -33,7 +42,7 @@ read_spef {out/'design.spef'}
 report_parasitic_annotation -report_unannotated
 puts SIMD_SPEF_READ_END
 set_propagated_clock [all_clocks]
-'''+commands)
+'''+power_commands+commands)
     proc=subprocess.run([tool('openroad'),'-exit',str(tcl)],check=True,text=True,capture_output=True,env=env)
     (out/'finalize.log').write_text(proc.stdout+proc.stderr)
     # Keep original routing history; replace only the old final-report tail.
@@ -41,6 +50,10 @@ set_propagated_clock [all_clocks]
     (out/'route.log').write_text(route+proc.stdout)
     report=summarize(out,identity,float(identity.get('analysis_period_ns',identity['mapping_period_ns'])))
     report['finalizer_sha256']=sha(tcl)
+    if power_commands:
+        report['core_power_recheck']=dict(database_sha256=sha(out/'design.odb'),
+            log_sha256=sha(out/'finalize.log'),script_sha256=sha(tcl),
+            source_power_verification_sha256=identity['core_power_verification_sha256'])
     (out/'timing.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))
 

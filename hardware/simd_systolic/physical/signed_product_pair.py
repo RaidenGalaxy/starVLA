@@ -90,3 +90,41 @@ def baugh_rtl():
 endmodule
 '''
     return(RTL[:begin]+body+RTL[end:]).replace('SimdF2SignedBoothPair #','SimdF2SignedBaughPair #')
+
+
+def compressor42_rtl(text):
+    """Use balanced four-row compression within the existing combinational cut.
+
+    Two full adders preserve the sum modulo 2**R. Reassociate the second
+    sum's XORs so that its four original inputs have a balanced tree.
+    Leftovers retain their order; three remaining rows use one full adder.
+    No state, product interface, or arithmetic boundary changes.
+    """
+    begin=text.index('module SimdF2PairReduce ')
+    end=text.index('endmodule',begin)+len('endmodule')
+    body='''module SimdF2PairReduce #(parameter R=145,N=33)(
+ input wire [R*N-1:0] terms,output wire [R-1:0] term0,term1);
+ if(N==1)begin
+   assign term0=terms[R-1:0];assign term1={R{1'b0}};
+ end else if(N==2)begin
+   assign term0=terms[R-1:0];assign term1=terms[2*R-1:R];
+ end else if(N==3)begin
+   wire [R-1:0] a=terms[0+:R],b=terms[R+:R],c=terms[2*R+:R];
+   assign term0=a^b^c;
+   assign term1=((a&b)|(a&c)|(b&c))<<1;
+ end else begin
+   localparam G=N/4,REST=N%4,NEXT=2*G+REST;
+   wire [R*NEXT-1:0] reduced;
+   for(genvar i=0;i<G;i++)begin:compress
+     wire [R-1:0] a=terms[R*(4*i)+:R],b=terms[R*(4*i+1)+:R];
+     wire [R-1:0] c=terms[R*(4*i+2)+:R],d=terms[R*(4*i+3)+:R];
+     wire [R-1:0] triple=(a^b)^c;
+     wire [R-1:0] first_carry=((a&b)|(a&c)|(b&c))<<1;
+     assign reduced[R*(2*i)+:R]=((a^b)^(c^d))^first_carry;
+     assign reduced[R*(2*i+1)+:R]=((triple&d)|(triple&first_carry)|(d&first_carry))<<1;
+   end
+   for(genvar i=0;i<REST;i++)assign reduced[R*(2*G+i)+:R]=terms[R*(4*G+i)+:R];
+   SimdF2PairReduce #(.R(R),.N(NEXT)) next_level(.terms(reduced),.term0(term0),.term1(term1));
+ end
+endmodule'''
+    return text[:begin]+body+text[end:]

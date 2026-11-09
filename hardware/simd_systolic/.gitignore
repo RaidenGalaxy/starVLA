@@ -8,3 +8,5 @@ artifacts/*
 !artifacts/.gitkeep
 __pycache__/
 .pytest_cache/
+!docs/architecture/*.md
+!docs/architecture/reports/*.md
