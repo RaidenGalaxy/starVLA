@@ -141,7 +141,7 @@ class TileSystem(cfg:Config) extends RawModule {
     writer.io.request.ready:=io.writeRequest.ready && !dma.io.busy
     io.dmaOutstanding:=dma.io.outstanding
     io.dmaReadRequests:=dma.io.requests;io.dmaPayloadBytes:=dma.io.deliveredBytes
-    val loadArbiter=Module(new RRArbiter(new LoadBeat,2))
+    val loadArbiter=Module(new ResetRoundRobin2(new LoadBeat))
     loadArbiter.io.in(0)<>io.load;loadArbiter.io.in(1)<>dma.io.load
     val load=loadArbiter.io.out
     val a=Module(new SramBank(128,1024));val b=Module(new SramBank(128,2048))
@@ -250,7 +250,7 @@ class TileSystem(cfg:Config) extends RawModule {
     when(auxRequests.io.wvalid&&auxRequests.io.wready){auxState:=auxWait}
     when(auxiliaryWrite && aggregates.io.writeReady){auxState:=auxCommit}
     when(auxState===auxCommit && aggregates.io.writeDone){aggregateCommitted:=true.B}
-    val arb=Module(new RRArbiter(new Response,2))
+    val arb=Module(new ResetRoundRobin2(new Response))
     arb.io.in(0).valid:=results.io.rvalid;arb.io.in(0).bits:=results.io.rdata.asTypeOf(new Response)
     results.io.rready:=arb.io.in(0).ready
     val auxiliaryReturnAllowed= !auxCommand.aggregate || aggregateCommitted
@@ -361,8 +361,15 @@ class TileSystem(cfg:Config) extends RawModule {
     waves.io.rready:=running && contextReady
     array.io.inject:=waves.io.rvalid&&running&&contextReady
     when(array.io.inject){cooldown(wave.ctx):=(cfg.feedbackInterval-1).U}
-    array.io.a:=wave.a;array.io.b:=wave.b;array.io.masks:=wave.masks
-    array.io.rowMask:=wave.rowMask;array.io.fmt:=wave.fmt;array.io.ctx:=wave.ctx
+    array.io.a:=wave.a;array.io.b:=wave.b
+    // FIFO payload is unspecified while no token is injected. Keep the
+    // array's count/format/context controls defined during those cycles:
+    // Boolean optimization of the lane-count mux can otherwise propagate
+    // unknown idle metadata into the accumulating gate-level counters.
+    array.io.masks:=VecInit(wave.masks.map(mask=>Mux(array.io.inject,mask,0.U)))
+    array.io.rowMask:=wave.rowMask
+    array.io.fmt:=Mux(array.io.inject,wave.fmt,0.U)
+    array.io.ctx:=Mux(array.io.inject,wave.ctx,0.U)
     array.io.tag:=wave.tag;array.io.clear:=wave.clear
     val done=Wire(new TileDone);done.cycles:=timer;done.macs:=(if(cfg.stages==2)array.io.macs-beginMacs else FastCarry.add(array.io.macs,~beginMacs,64,true.B));done.tag:=tag
     done.overflow:=(if(cfg.stages==2)array.io.overflowEvents-beginOverflow else FastCarry.add(array.io.overflowEvents,~beginOverflow,64,true.B));done.exceptions:=(if(cfg.stages==2)array.io.exceptionOps-beginException else FastCarry.add(array.io.exceptionOps,~beginException,64,true.B))

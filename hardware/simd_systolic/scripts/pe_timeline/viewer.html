@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSMC N7 · SIMD PE 时间轴</title>
+<style>/* VIEWER_STYLE */</style>
+</head>
+<body>
+<main>
+  <header class="page-head">
+    <div>
+      <p class="platform">TSMC N7 H240 / 8P57 / LVT</p>
+      <h1>SIMD PE 微架构与 cycle 时间轴</h1>
+      <p class="muted">N7 RTL 仿真 · 8×8 阵列 · F2 两级 · 16 上下文 · 配置目标 1 GHz / 500 MHz</p>
+    </div>
+    <label class="file-button">导入场景 JSON<input id="import-run" type="file" accept=".json,application/json"></label>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <section class="overview-grid" aria-label="任务概览">
+    <div class="panel overview">
+      <div class="fields">
+        <label class="run-field">运行场景<select id="run"></select></label>
+        <label>Lane<select id="lane"></select></label>
+        <label>上下文<select id="context"></select></label>
+        <label class="tx-field">事务<select id="transaction"></select></label>
+      </div>
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <div id="overview-plot"></div>
+      <div class="overview-foot"><span id="run-note" class="muted"></span><a id="run-json">场景 JSON</a></div>
+    </div>
+    <div class="panel pe-panel">
+      <div class="panel-heading"><h2>PE 阵列</h2><span id="cell-label" class="mono"></span></div>
+      <div id="mesh" class="mesh" aria-label="PE 位置"></div>
+      <p id="mesh-note" class="muted"></p>
+    </div>
+  </section>
+  <section id="details" class="panel details" aria-label="选中模块与事务" aria-live="polite"></section>
+  <section class="plots" aria-label="联动图">
+    <article class="panel">
+      <div class="panel-heading"><h2>PE 微架构</h2><button id="save-architecture" type="button">SVG</button></div>
+      <div id="architecture-plot"></div>
+      <div class="legend"><span><i class="data-line"></i>数据</span><span><i class="control-line"></i>控制</span><span><i class="exception-line"></i>异常</span><span><i class="feedback-line"></i>累加反馈</span></div>
+    </article>
+    <article class="panel">
+      <div class="panel-heading"><h2>模块 cycle 甘特图</h2><div class="actions"><button id="window" type="button">全程</button><button id="save-timeline" type="button">SVG</button><button id="save-view" type="button">视图 JSON</button></div></div>
+      <div id="timeline-plot"></div>
+      <div class="legend"><span><i class="comb-key"></i>组合逻辑归属沿</span><span><i class="register-key"></i>驻留</span><span><i class="wait-key"></i>等待 / 保持</span><span><i class="event-key"></i>边沿事件</span></div>
+    </article>
+  </section>
+  <footer class="muted">横轴为 RTL 仿真的核心上升沿编号。完整 8×8 的 1 ns 目标周期需物理时序签核。</footer>
+</main>
+<script id="run-index" type="application/json">/* RUN_INDEX */</script>
+<script id="run-payload" type="application/json">/* RUN_PAYLOAD */</script>
+<script>/* VIEWER_SCRIPT */</script>
+</body>
+</html>

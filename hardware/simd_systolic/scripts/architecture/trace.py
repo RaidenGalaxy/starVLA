@@ -27,7 +27,7 @@ def header(stream):
     raise ValueError('incomplete VCD header')
 
 
-def samples(path, wanted):
+def samples(path, wanted, *, initial=0):
     """Yield mutable values after every complete timestamp block, including aliases."""
     with Path(path).open() as f:
         names, widths = header(f)
@@ -37,7 +37,7 @@ def samples(path, wanted):
         reverse = collections.defaultdict(list)
         for name in wanted:
             reverse[names[name]].append(name)
-        values = dict.fromkeys(wanted, 0)
+        values = dict.fromkeys(wanted, initial)
         timestamp = None
         for line in f:
             line = line.strip()

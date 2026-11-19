@@ -6,13 +6,13 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.reference import Format,WIDTHS,ACC_WIDTHS,to_bits,pack
 from simd_eval.reporting import workload_hash,write_metrics,verify_timing
 from simd_eval.area import load_area,area_metrics
 
 def run(stages,rows,cols,n,k,core_ps,out,build_dir=None,area=None,timing=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/array_{stages}_{rows}x{cols}';guard,caps=validated_build(dest)
+    dest=Path(build_dir)if build_dir else default_build('array',stages,rows,cols);guard,caps=validated_build(dest)
     if (caps['stages'],caps['rows'],caps['cols'])!=(stages,rows,cols):raise ValueError('build scope differs from benchmark')
     proof=json.loads(Path(timing).read_text())if timing else None
     timing_validated=verify_timing(proof,caps,stages,rows,cols,core_ps)

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 from check_pe import make_vectors,verify_output,ROOT
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 
 def verify_reset_coverage(stdout,caps):
@@ -40,5 +40,5 @@ def check(directory):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--build-dir',type=Path,
-        default=ROOT/'.build/pe_12_1x1')
+        default=default_build('pe',2))
     check(parser.parse_args().build_dir.resolve())

@@ -4,13 +4,13 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def check(args):
-    build=args.build_dir.resolve()if args.build_dir else ROOT/f'.build/pe_{args.stages}_1x1'
+    build=args.build_dir.resolve()if args.build_dir else default_build('pe',args.stages)
     guard,caps=validated_build(build)
     if(caps['target'],caps['stages'])!=('pe',args.stages):raise ValueError('PE build scope differs from requested test')
     if not 1<=args.k<=caps['k_max']:raise ValueError('K outside the supported range')

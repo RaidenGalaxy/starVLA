@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
-from runtime import validated_build
+from runtime import validated_build,default_build
 ROOT=Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0,str(ROOT/'python'))
@@ -12,7 +12,7 @@ from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
 
 
 def check(stages,k,timeout=None,build_dir=None,format='I64',checkpoints=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/array_{stages}_8x8';guard,caps=validated_build(dest)
+    dest=Path(build_dir)if build_dir else default_build('array',stages,8,8);guard,caps=validated_build(dest)
     if(caps['target'],caps['stages'])!=('array',stages):raise ValueError('long-K check requires matching array build')
     if format not in('I32','I64'):raise ValueError('wide integer long-K format required')
     if not 1<=k<=caps['k_max']:raise ValueError('K outside the hardware range')

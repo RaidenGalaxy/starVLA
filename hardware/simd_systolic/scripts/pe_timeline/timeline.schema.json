@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TSMC N7 SIMD PE cycle timeline, version 1",
+  "type": "object",
+  "required": ["schema_version", "architecture", "modules", "links", "formats", "event_phases", "run", "events", "spans", "evidence"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "architecture": {
+      "type": "object",
+      "required": ["process", "label", "evidence_level", "rows", "cols", "stages", "contexts", "core_period_ps", "memory_period_ps", "frequency_status", "sram_macro"],
+      "properties": {
+        "process": {"const": "tsmc7"}, "label": {"type": "string"}, "evidence_level": {"const": "rtl_simulation"},
+        "rows": {"const": 8}, "cols": {"const": 8}, "stages": {"const": 2}, "contexts": {"const": 16},
+        "core_period_ps": {"const": 1000}, "memory_period_ps": {"const": 2000},
+        "frequency_status": {"const": "target_only"}, "sram_macro": {"type": "string"}
+      }
+    },
+    "modules": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/module"}},
+    "links": {"type": "array", "items": {"$ref": "#/$defs/link"}},
+    "formats": {"type": "object", "required": ["I4", "I8", "I16", "F8", "F16"], "additionalProperties": {"$ref": "#/$defs/format"}},
+    "event_phases": {
+      "const": {"offer": "pre", "accept": "pre", "s1": "post", "s2": "post", "visible": "post", "commit": "pre", "cancel": "post"}
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "scenario", "variant", "format", "seed", "duration_cycles", "origin_ps"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "scenario": {"type": "string"},
+        "variant": {"enum": ["standalone", "streaming"]}, "format": {"enum": ["I4", "I8", "I16", "F8", "F16"]},
+        "seed": {"type": "integer"}, "duration_cycles": {"type": "integer", "minimum": 1}, "origin_ps": {"$ref": "#/$defs/cycle"},
+        "shape": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 1}},
+        "memory": {"type": "string"}, "macs": {"$ref": "#/$defs/cycle"}, "compute_cycles": {"$ref": "#/$defs/cycle"}
+      }
+    },
+    "events": {
+      "type": "object", "required": ["pe", "waves", "drains", "resets"],
+      "properties": {
+        "pe": {
+          "type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[0-7],[0-7]$"},
+          "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/transaction"}}
+        },
+        "waves": {"type": "array", "items": {"$ref": "#/$defs/wave"}},
+        "drains": {"type": "array", "items": {"$ref": "#/$defs/cycle"}},
+        "resets": {"type": "array", "items": {"$ref": "#/$defs/cycle"}}
+      }
+    },
+    "spans": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+    "evidence": {
+      "type": "object",
+      "required": ["rtl_sha256", "architecture_sha256", "simulator_sha256", "testbench_sha256", "vcs_simulator_sha256", "source_sha256", "files", "raw_directory", "waveform_signals", "verification"],
+      "properties": {
+        "rtl_sha256": {"$ref": "#/$defs/hash"}, "architecture_sha256": {"$ref": "#/$defs/hash"},
+        "simulator_sha256": {"$ref": "#/$defs/hash"}, "testbench_sha256": {"$ref": "#/$defs/hash"}, "vcs_simulator_sha256": {"$ref": "#/$defs/hash"},
+        "source_sha256": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}},
+        "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}},
+        "raw_directory": {"type": "string"}, "waveform_signals": {"type": "object"},
+        "verification": {"type": "object", "required": ["passed", "captured_transactions"], "properties": {"passed": {"const": true}}}
+      }
+    }
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "hex": {"type": "string", "pattern": "^0x[0-9a-f]+$"},
+    "cycle": {"type": "integer", "minimum": 0},
+    "span": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "prefixItems": [{"$ref": "#/$defs/cycle"}, {"$ref": "#/$defs/cycle"}, {"type": "string"}]
+    },
+    "format": {
+      "type": "object", "required": ["label", "family", "input_bits", "accumulator_bits", "lanes"],
+      "properties": {
+        "label": {"type": "string"}, "family": {"enum": ["int", "fp"]},
+        "input_bits": {"enum": [4, 8, 16, 64]}, "accumulator_bits": {"enum": [32, 48, 144]}, "lanes": {"enum": [1, 4, 8, 16]}
+      }
+    },
+    "module": {
+      "type": "object", "required": ["key", "label", "family", "stage", "kind", "lane_scoped", "layout", "source", "detail"],
+      "properties": {
+        "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "label": {"type": "string"},
+        "family": {"enum": ["common", "control", "int", "fp"]}, "stage": {"enum": ["io", "s1", "s2", "out"]},
+        "kind": {"enum": ["offer", "wait", "comb", "register", "output", "commit", "pending"]}, "lane_scoped": {"type": "boolean"},
+        "layout": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0}},
+        "source": {"type": "object", "required": ["path", "line", "symbol"]}, "detail": {"type": "string"},
+        "operations": {"type": "array", "items": {"enum": ["MUL", "ADD", "MAC"]}}, "variants": {"type": "array", "items": {"enum": ["streaming", "standalone"]}}
+      }
+    },
+    "link": {
+      "type": "object", "required": ["source", "target", "kind"],
+      "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "kind": {"enum": ["data", "control", "exception", "feedback", "bypass"]}}
+    },
+    "wave": {
+      "type": "object", "required": ["id", "cycle", "tag", "ctx", "format_code", "rows"],
+      "additionalProperties": {"$ref": "#/$defs/cycle"}
+    },
+    "transaction": {
+      "type": "object", "required": ["id", "format", "format_code", "op", "tag", "ctx", "mask", "clear", "a", "b", "acc", "wave", "events", "wait"],
+      "properties": {
+        "id": {"$ref": "#/$defs/cycle"}, "format": {"enum": ["I4", "I8", "I16", "F8", "F16", "I64"]},
+        "format_code": {"enum": [0, 1, 2, 4, 6, 7]}, "op": {"enum": ["MUL", "ADD", "MAC"]},
+        "tag": {"$ref": "#/$defs/cycle"}, "ctx": {"type": "integer", "minimum": 0, "maximum": 15},
+        "mask": {"type": "integer", "minimum": 0, "maximum": 65535}, "clear": {"type": "boolean"},
+        "a": {"$ref": "#/$defs/hex"}, "b": {"$ref": "#/$defs/hex"}, "acc": {"$ref": "#/$defs/hex"}, "result": {"$ref": "#/$defs/hex"},
+        "flags": {"$ref": "#/$defs/cycle"}, "overflow": {"$ref": "#/$defs/cycle"},
+        "wave": {"type": ["integer", "null"], "minimum": 0}, "wait": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "events": {
+          "type": "object", "required": ["offer", "accept", "s1"],
+          "oneOf": [{"required": ["s2", "visible", "commit"]}, {"required": ["cancel"]}],
+          "propertyNames": {"enum": ["offer", "accept", "s1", "s2", "visible", "commit", "cancel"]},
+          "additionalProperties": {"$ref": "#/$defs/cycle"}
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 {
   "cvfpu_commit": "77811635cb7e8649f1d9484733ee6a0bdb44a0e6",
+  "rounding_base_sha256": "67d0a15d9e418159eea18a4b521e5d30a563f251e058049041cb2a0cbb0327bd",
   "derivatives": [
     {
       "base": "vendor/fpnew_fma.sv",
@@ -16,6 +17,14 @@
       "base_sha256": "fa01fd6f8934056da2de855e3f53aa802006834d8ff1467899f8af67400e8845",
       "target_sha256": "95bd4032eeabfa6b22eda8d98a7b27bdd3f57521f211c47fbbe3c570a42afde3",
       "patch_sha256": "50b430988e6ae2278183c836bcd98feb0228cd2f39c32abf2652d950cc381cf3"
+    },
+    {
+      "base": "vendor/fpnew_fma.sv",
+      "target": "rtl/SimdFpF2Core.sv",
+      "patch": "vendor/patches/cvfpu-fma-f2.patch",
+      "base_sha256": "fa01fd6f8934056da2de855e3f53aa802006834d8ff1467899f8af67400e8845",
+      "target_sha256": "79dc9251c1247707e517b0670c6fa9e1563639bd450f21fcf761b5900a83dfd7",
+      "patch_sha256": "fe8ecfd8266c53538fae0df95597e35f4d67567dd88f8d635920e0a337a2baf3"
     }
   ]
 }

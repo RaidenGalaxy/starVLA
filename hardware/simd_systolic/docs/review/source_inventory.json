@@ -1,0 +1,2586 @@
+{
+  "schema_version": 1,
+  "inventory_complete": true,
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "2467c02c7ef2bf1789593602d5fe455938844796d86197a7d049f8b7b43a16bf",
+      "bytes": 70,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "5b29257e2db5724c7eb0c51332ab542970f5ccb6e09e0dbd0906403ca4befd29",
+      "bytes": 295,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "6de7524abf6e18238b9eb5f1cc03276453c2986850a506cdee6a3464d195e76c",
+      "bytes": 818,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "MIGRATION_ASAP7.md",
+      "sha256": "a07ac3f5958e43ad3d55b451a3e65403c8e2d77f2ff67b1e1244ed8fad3852f8",
+      "bytes": 73624,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "MIGRATION_TSMC7.md",
+      "sha256": "809f50ae7c40a088e9451e9faa8602fbd976d7564605ee3d462d9fbac7a20ba2",
+      "bytes": 6330,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "Makefile",
+      "sha256": "ad3da5bc6850f5106b8f6f1532c7b9f88b11b740b5d9b30e1b9696fedf72c62b",
+      "bytes": 3795,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "NOTICE.md",
+      "sha256": "789bdc3261a2c8a14ba8509b96d6170ea6903454a582caebbcbceefe4da89da6",
+      "bytes": 1948,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "PLAN_AUDIT.md",
+      "sha256": "7073c7b76c8bdc7d37b2088d78a9556543d1f7994596de972caa0942221452d4",
+      "bytes": 11145,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "README.md",
+      "sha256": "3504d403d30f86d3356c308058b94a7369144145bbf98325eb18e5ebf211cef4",
+      "bytes": 4430,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "STATUS.md",
+      "sha256": "6fab8681771d48e0e7706bd111711e61c34b34805131066d92b92be64e3809ba",
+      "bytes": 49000,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "VERIFICATION.md",
+      "sha256": "8b8bc2f4dd28d84f39fd78e4d62882d2360a5727012570131d271b0a1c60d2a2",
+      "bytes": 8527,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "VERIFICATION_RESULTS.md",
+      "sha256": "fbcd8a0c9786f682dbfb5c33fdf16060e9dca3392c33504142b3ab69200db4e2",
+      "bytes": 7475,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "build.sbt",
+      "sha256": "956c898ed91f8d6063b2de032468b5333ac13ab6f68b37db1242fc3c17b15d40",
+      "bytes": 430,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "configs/architecture.asap7.properties",
+      "sha256": "66d2b30eb753b4b2ff64c6ef6806da717220e29eadedcc978e8dfcbd2baeafce",
+      "bytes": 461,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/architecture.properties",
+      "sha256": "0d42ce89f1508b99545af8f87881d6cfb0d01e9cc0c31d7e2d0d9432dcfd09ba",
+      "bytes": 326,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/ddr4.ini",
+      "sha256": "46facbc92993699e14cbd243b9cf0423345d678c8c1d16b9b1cddc29d01c79db",
+      "bytes": 822,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/technology.properties",
+      "sha256": "6cb5c05482de6de1b7a0f15b7cd0127450e4100d111ed1f3d6f696fa327f16a2",
+      "bytes": 248,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/tsmc7.json",
+      "sha256": "58746a1f5bf3cb7be40a7a235034d423ce5ad1377e97dd044e4c762d5c6ef409",
+      "bytes": 1731,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/tsmc7_identity.json",
+      "sha256": "ed9c4048fd9bd76c9e028f13e4b6fd94c4f7e9cdf6de8ae3799da784689ef0a1",
+      "bytes": 16156,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/tsmc7_physical.json",
+      "sha256": "913b079b911f207442b291dcd1911c8ea59e4eda5eb5b9d1bfbfd8d99f884681",
+      "bytes": 2289,
+      "classification": "configs"
+    },
+    {
+      "path": "configs/tsmc7_sram_m3_checks.json",
+      "sha256": "0a62b779b31a74c5bcb3ced06829c85fb256c96a43e0b833b103512eeb44c6b4",
+      "bytes": 1704,
+      "classification": "configs"
+    },
+    {
+      "path": "dependencies.lock.json",
+      "sha256": "ce8393b62e9d6d9be724ff1dd2566a7b9b4a5f9e74d8f885ce9f4ede497867c4",
+      "bytes": 9303,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "docs/legacy/README_ASAP7.md",
+      "sha256": "6f05c44d8e57e876e60d06e07ef4408b3c20eb5822f1c9063cbc67d233bb43f0",
+      "bytes": 4597,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "docs/review/PE_TIMELINE.md",
+      "sha256": "042175536100689cc1bf3e121c475ed59964308ac9b3dc5cd89a03f8676d7c5c",
+      "bytes": 4222,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "docs/review/TSMC7_SOURCE_REVIEW.md",
+      "sha256": "aee1cae87373dd9a9ab3e31a9f7c364d7fe5ef9d352bc2845710f03719339ea1",
+      "bytes": 15408,
+      "classification": "documentation_or_build_support"
+    },
+    {
+      "path": "physical/Asap7AsyncFlops.v",
+      "sha256": "f31ac9aed188b386b26fd2982ff6989634eb5c2f3dc4181adb9af7349670f6c1",
+      "bytes": 832,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/NangateSyncControls.v",
+      "sha256": "ec2c62b5ae0194557aadef74bb09c719cbb061cb26c8e05b66cb655513c57867",
+      "bytes": 711,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/analog_tools.lock.json",
+      "sha256": "7c8b79892395734b39ae7bbb07cc450aa881b170bab61e2830ab69eae4767965",
+      "bytes": 6498,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/asap7_platform.py",
+      "sha256": "9169b76d42925b4d389ce7a9ef39245a8150461091a8bc4a978338442133737d",
+      "bytes": 4332,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/async_mapping_policy.py",
+      "sha256": "571ab0b73235234b42f8763f2acaadd44e20755048cfab3f45eb6b4b0ed460e5",
+      "bytes": 4152,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/attach_system_sta.py",
+      "sha256": "8c242ce65007e6053c545f5a7d1abdb7bf7c81e13f863ff4648820e5ba911729",
+      "bytes": 4404,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/audit_parasitic_drivers.py",
+      "sha256": "7c5a58822c8d138c6cbafd80c7d70a5ec6a87d2140d78bfbb469ea284f204d3e",
+      "bytes": 3512,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/audit_system_reset_boundary.py",
+      "sha256": "0088cfc5b327227db95fec01ed79777762711dbf655286b5c7e7dba32589a849",
+      "bytes": 5977,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/binary_conversion.py",
+      "sha256": "a0c91f9dfb31c1d0fbe5532fcc115c6bc258a938b110f11c4646a5d6b14f0b25",
+      "bytes": 1989,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/build_sram.py",
+      "sha256": "45add5571825b54ca429e3b546add992222934d429048047d943e2f83bfad417",
+      "bytes": 10809,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/build_sram_sim.py",
+      "sha256": "93f4c2775d61bf13b6677e047efa133253cc49b68b9db3a4e06909dff6c9e4d2",
+      "bytes": 2879,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/canonical_net_names.tcl",
+      "sha256": "00162ab9132805769aa578c101454154f69eba527ecec7a8c0f7123074a9ed96",
+      "bytes": 2578,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/canonical_port_aliases.tcl",
+      "sha256": "d8a6108a21a0fcdc90ce3f2eca4b9bd2fd04ced6d00819c416cd698a8b1a8272",
+      "bytes": 1505,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/carry_save_cut.py",
+      "sha256": "55baa79363e24382f3b1f7a24f63c325ac557d3242177c88bf6f54701ebf1965",
+      "bytes": 3331,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/cdc_constraints.tcl",
+      "sha256": "cacb7282d7a70deabf72a162d7142562edb0e83c41213a231151e7475a550057",
+      "bytes": 1896,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/check_admission.py",
+      "sha256": "22b913467086c8a8de92dd81cd93a98d0c72729ad70eaf199badfecd6f5691c0",
+      "bytes": 3176,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_arithmetic_resume.py",
+      "sha256": "378998685effcbf0f2136f27fe927cb7149f948a84cd0a3fde4e3e906e104c2a",
+      "bytes": 5279,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_async_mapping.py",
+      "sha256": "2c35804c349859cab2934de42f50aea86b8147db83a576cafa6d5be5fd79f9a4",
+      "bytes": 4766,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_booth.py",
+      "sha256": "523871689cccccd92782a026d8a9e067f9e04afe5709acf69abb7b6fee179b7b",
+      "bytes": 2522,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_gates.py",
+      "sha256": "e4fda2e3f2bffe917607ae897a532d19d9883faeaa11f5473dbeb8a25a270941",
+      "bytes": 19747,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_int64.py",
+      "sha256": "b3b4f5842683ecc5cfd6abc949f95df0dcd18ebb5e1a2ef0a9c34e764e99ee8a",
+      "bytes": 7789,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_integer_conversion.py",
+      "sha256": "2c3a3cacb31ab70ad3408e2b8219d8672628c4c61eadc8778ee4cadb736a1a7d",
+      "bytes": 3902,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_macro_model.py",
+      "sha256": "6648cf1277e9585dbf7c841267d9f3293de30576a0ef119b994f397b7afbb765",
+      "bytes": 10095,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_population.py",
+      "sha256": "7749a90a13b922550cc05c8434af43d6f5f233637f72fbc34574788ee4b72aa2",
+      "bytes": 2643,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_registered_chunk_sum.py",
+      "sha256": "730993c5f266565f1da0fb42bb206ab2cee4d2f2567036c98ab597e1fe3056d5",
+      "bytes": 2590,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_signed_pair.py",
+      "sha256": "19aa05a91036023fd1cdffa0381af0a4e3ac51fed91fbd37253cf29b3f85d944",
+      "bytes": 4592,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_bitcell.py",
+      "sha256": "ee86b3e1586abfa64eb1221ccb60f7e45379e0154e298bd97977f0b71fc5149c",
+      "bytes": 8866,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_controller.py",
+      "sha256": "cbf7f60a210aa8629f90cadc76572e24f3f5397d450f05500edc9183f5ba4563",
+      "bytes": 3090,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_flops.py",
+      "sha256": "a66a281dd9d2f8b73d12df3305c341c69036ad8c45f9f9ea188f8a72a0769661",
+      "bytes": 7230,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_macro_transistor.py",
+      "sha256": "c76e1b0d1472b7fd24eaf1c3544bea044aa22c1281e1abf00eb1a8318fcbe169",
+      "bytes": 10623,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_mode_timing.py",
+      "sha256": "34ad921026553005586eaf73163a0440d2bed899227f8f0ca3a7bf3eb65045b9",
+      "bytes": 9851,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_read_path.py",
+      "sha256": "67d8f602a7b5a3fa0a919be56c3d8054c645fc01b8449963182d717f951d70fd",
+      "bytes": 13000,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_sram_xyce.py",
+      "sha256": "205328a8bd06086b0a1513cf557d5bf7a6316721bf8a1542257e1441166427ce",
+      "bytes": 13522,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_system_floorplan.py",
+      "sha256": "25863272a3ab7ff9f4c2f7700572f0e4c5c506ba0438de55514434f7bfe9bfb2",
+      "bytes": 6924,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_system_gates.py",
+      "sha256": "84edb7dc19fdf1c0987c2c254536812cf2121821a21f27a6f6bc859d41a2b40f",
+      "bytes": 9641,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/check_system_mapping.py",
+      "sha256": "1b137d9d19d8e88d283de92b4d8b831b4774659002f8e7f71f7121b5a854e2ce",
+      "bytes": 4280,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/checkpoint_state.tcl",
+      "sha256": "2e9a9c4e5c1e7f1bdf3a6a1fdbd1a86134c999ad2d3a2457b09a0e60c5e4c085",
+      "bytes": 1109,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/checkpoint_timing.py",
+      "sha256": "c025c57bdd133226a69525ebc86274d0977bea312c9a2d4d7d9a7e396612c660",
+      "bytes": 1836,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/cleanup_mapped_component.py",
+      "sha256": "0c340a571f27b64b8e2311335e75951769c540869487c38328e94ed2c6348e56",
+      "bytes": 4078,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/cohort_evidence.py",
+      "sha256": "cc99a0810fbe04b24dbb6bcc720a173a8d518eec3ff84b44bb559435a135f3cc",
+      "bytes": 1893,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/continue_system.py",
+      "sha256": "f45fb790168125282635e4bb634e1a16a06af7c8860ba083a75f16d7197be73b",
+      "bytes": 9695,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/control_repair.tcl",
+      "sha256": "2ce1bc731374029ae0eb1e96864a50875e40f27224c5023423517e88e7876f8c",
+      "bytes": 3141,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/core_power.tcl",
+      "sha256": "a61a1373cb145917c2bc8e5467fa4b2276c6b0fcb1c464c637b5001b48ccece3",
+      "bytes": 1137,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/correct_async_pins.tcl",
+      "sha256": "968217f888a1cacc69224b2891cf9c413ee385aa19e5cd2e6573c9e64c1c7fe1",
+      "bytes": 2455,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/correct_system_async.py",
+      "sha256": "100e6290ad0b460ed07e6c4b13f3f099c19dab14211643d6dc3c68275bba4861",
+      "bytes": 8254,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/coverage.py",
+      "sha256": "97a77b52686a96a29239aeb151745723de260eebb61d87b03973d10b9140a11e",
+      "bytes": 8466,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/diagnose.py",
+      "sha256": "9ad1cf09ca09e91dc395bebcf6b73f5adeaec52b6180f38182a60db08f2f100c",
+      "bytes": 2784,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/eco.py",
+      "sha256": "943e4ed285dea4954102db649ec61a12552f881850a6414417fe7416a4df4387",
+      "bytes": 8251,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/eco.tcl",
+      "sha256": "93cffca9591064efa04d112c77b9abf48a4bccfd9acb212544850d12e181f079",
+      "bytes": 3688,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/experiment_fp64.py",
+      "sha256": "3b0bd6eae45e00e3bf94db465ed9db0ed1ee300d34638777d6b3a7c03f729365",
+      "bytes": 38086,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/experiment_mapping.py",
+      "sha256": "9b629c57bc5dc57ef184cf7baffb786fb3ab4638dec169124a5993c28cde7924",
+      "bytes": 2383,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/experiment_pe_context.py",
+      "sha256": "3afd2ac025281e93e7bd5c12dc8f0a7d62402332ffd87c82e4fd64dbc9de11e9",
+      "bytes": 24254,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/experiment_product_cut.py",
+      "sha256": "55d3394c0d7b8c85c8be041be92a2848fb4b9a03036f4d84a95a0602a549c2b2",
+      "bytes": 9928,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/export_macro.py",
+      "sha256": "472c6653297d1ef7ccbe64026fc1fc2dea93f1727a0a23e2f751d951b3c65709",
+      "bytes": 6905,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/export_system_ports.py",
+      "sha256": "e917824105c3fb89eb76b3c58c25059deb8ae740c1d38732b673c4ac6c848474",
+      "bytes": 4138,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/extend_sram_power.py",
+      "sha256": "1763de2361bef0d1583367a59ce2a5c1faf7dcc9165e1b85af7370b31868668e",
+      "bytes": 7120,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/fetch_trilinos.py",
+      "sha256": "20372caef3289b743faff1c52b2e86221cc981f827a51d1e3c2b0067a0e5accf",
+      "bytes": 3388,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/finalize.py",
+      "sha256": "d81060fa0346f7dbe9896abda6c6044c183e0a23a50d2a0db8320f992b10adda",
+      "bytes": 3190,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/finish_arithmetic_route.py",
+      "sha256": "a97941adfd5db767f4e5cdea36585d5add193a277007265a7aeca4940b9f8c7f",
+      "bytes": 8948,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/finish_extracted_eco.py",
+      "sha256": "7ca0e409f8f595698f255c08baa36342c116bb8f34c522e8db37678376568c1a",
+      "bytes": 6582,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/finish_migration_jobs.py",
+      "sha256": "4cf679cc151db7472ce02719d50aede0685e2a02bad77cc095a8d1c623c23b99",
+      "bytes": 9792,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/follow_through.py",
+      "sha256": "0b98d34a50baf1c21d19da78ca11ca05f3ae9b4dde9a995335b5faf385210551",
+      "bytes": 6196,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/format_mapped_verilog.py",
+      "sha256": "945b4da61cc587c42366e79a03ee08a001a0618d56569a882ff6b32a7aede481",
+      "bytes": 1175,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/index_arithmetic_experiments.py",
+      "sha256": "a853c55fcde51676c64cce41e9c10edbbc4d05fee1d9ed86097e1f325659c649",
+      "bytes": 28602,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/inspect_sram.py",
+      "sha256": "6f6f296b9c880b1c3fcbc5d0a6a9b8ad50ee5da79b23ac5914efb2e0bea70b29",
+      "bytes": 4446,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/integrate_sram_controller.py",
+      "sha256": "387a5e565bcb52be6fad47e657a4af1484c093716755c308ccaef115a10febdb",
+      "bytes": 8901,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/local_enable.py",
+      "sha256": "78b3387762791f088a9a6619209ea9d15039aff082dd44f6ab120d2b70b04698",
+      "bytes": 2477,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/local_opcode.py",
+      "sha256": "a83d9bedbe7d57bf8d2948a7e28f8896173f5cdff28bc7305b9c74377ce0098f",
+      "bytes": 1287,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/mapped_system_constraints.py",
+      "sha256": "b11ac912dac3f0d99721266b5d5b88f504d3d418093789e63372657f7068433f",
+      "bytes": 5279,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/netlist_fanout.py",
+      "sha256": "b7b265fcdf8f0ac230acaa83cc575149851645d0c8ba208c348fa8930730b6b9",
+      "bytes": 724,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/normalize_sram.py",
+      "sha256": "fb7d14161756b36e51d8297b489974e1055b3a68b8da187c43bf4b862b6b9f6a",
+      "bytes": 2368,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/observable_cone.py",
+      "sha256": "a3999d168b29ca5122a72f2023fa10fcea5c790bfe6f75ca3ae71c3178b1305b",
+      "bytes": 4772,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/openfinram_500mhz.patch",
+      "sha256": "395894300a846c56265e947452c4f705599d51b20c5886881b7a95f3f02c5cd4",
+      "bytes": 10228,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/parallel_exponents.py",
+      "sha256": "2c3a5c18bb0570b5f55686d65b54fbd510d3f896877655631f808597629270ff",
+      "bytes": 5838,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/parasitic_drivers.tcl",
+      "sha256": "b995e26d6fa16a480bc7395eaf041164de3c12632bd7d1ec65ec1589e0a8e514",
+      "bytes": 1170,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/parasitics.py",
+      "sha256": "eb7803a555e102db24d323ff13a63d24799db46ef58212911b70e5fec1d6b9da",
+      "bytes": 4660,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/pe_fences.tcl",
+      "sha256": "c38f7aeede89dcb801e958a3481f7c1a504c287e6abe347bc391d86924592acc",
+      "bytes": 3164,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/pg_audit.py",
+      "sha256": "f8e191b36b70d89ce8083e005a49f4205c4ca923be26fbf67cb400277abdf1cd",
+      "bytes": 4168,
+      "classification": "native_physical",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/prepare_analog.py",
+      "sha256": "7a3907c8d294e2fde51cdd8d2ccdca4e45340aa3073e3765d62b5a3a12c12765",
+      "bytes": 5115,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/prepare_core_power.py",
+      "sha256": "60ef5a482cec0d26115419c752caadeb9183f0e7dc0b8e8052ef9a314a2d440b",
+      "bytes": 5482,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/prepare_resistance_model.py",
+      "sha256": "a69d82883c9f1c56bace6bb09b8731f450f065eddb6511bf0f48d158b20c1e42",
+      "bytes": 2556,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/prepare_xyce.py",
+      "sha256": "7b48cc74695cb598e2d87d1cc8f30a6acc22b8134d461f8fca7b4ec5dfda9597",
+      "bytes": 9274,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/prepare_zero_sheet_model.py",
+      "sha256": "559281adc9938f393cb9b2ed9d735e599eaf5818699b8192ef4c51c30cead67f",
+      "bytes": 2704,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/probe_sram_power.py",
+      "sha256": "985b9c104ddd35c0762965933a5a8504cd656d09fc7dc06015a3dab44c5c3040",
+      "bytes": 4106,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/protected_clocks.tcl",
+      "sha256": "c46c552d48c9a358f029a6d5879e69c409686201bc02d2b8bc1935dc04f1d1b2",
+      "bytes": 2949,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/protected_power.tcl",
+      "sha256": "054d93261b2e21f1256dff8bb780d94a73405d21a19f12d81de358b6c1919fe3",
+      "bytes": 1528,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/protected_ties.tcl",
+      "sha256": "ef2b96f1823bb3aa6add1e92d85ea5650528fac4b4f2bb4ad4ecf5359e1280b9",
+      "bytes": 1904,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/pvt.py",
+      "sha256": "cf5a8d0acfbed254e1105287065694ca152496b7eb82a49fe25f3130747be6a1",
+      "bytes": 1827,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/recheck_routed_sta.py",
+      "sha256": "91eb6d2ba1ecab18828193e00f1d6e1b81ba93447b0d8d570006a40d5d53b26a",
+      "bytes": 3822,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/reclock.py",
+      "sha256": "a87f287695da37812b41051bbef2220b83e527b8b93adb35013393309ee9d354",
+      "bytes": 12849,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/recover_eco_route.py",
+      "sha256": "5c0d38090879d457d7d4150acc8426c8a66dc744797b821878561a696cf1ab2e",
+      "bytes": 4796,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/recover_routed_export.py",
+      "sha256": "777e5f1ea5aa38ba500b29a13a5db4f7b8442a1e4410eda508c813677631d2e3",
+      "bytes": 8067,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/refine_sram_obstructions.py",
+      "sha256": "b48b1013cd387da6e93f5fc5cad7bef1cc6ac2b84c0ddfe74c0a1a976dadae59",
+      "bytes": 5375,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/registered_chunk_sum.py",
+      "sha256": "e2146573df7a82fde9a4ed7b5f8bdb6506bb000c8c57724863532a504e29837a",
+      "bytes": 6021,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/repair_system_hotpaths.py",
+      "sha256": "6a0fa4ad0587febbeabd94a64afcda0b9045d0ff1de5e592c79534448832a241",
+      "bytes": 6497,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/repair_system_power.py",
+      "sha256": "cd41acc6e5d909ed30d52c724b00f5de4c3190c7b9b9b88b4f91d45b1b3d7340",
+      "bytes": 4537,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/repair_system_resets.py",
+      "sha256": "7b492e830eb8cdd1492417b808ee3a2840116f806716835e9e8ea3f602be2a2a",
+      "bytes": 12507,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/repair_system_weak_drivers.py",
+      "sha256": "99d2553214dced87adb1509f5574da1095f8a8d4561f08ffabe6effbcf550ccf",
+      "bytes": 4660,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/report_migration.py",
+      "sha256": "196c7f37e312e7b33d118de7254f32ff0a5b5a66f30b563345b2a72775b17b07",
+      "bytes": 44400,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/reroute_checkpoint.py",
+      "sha256": "4c63b459a579c56b1956f109e2cacb09e66de9935ca5886c010ac560b3894e56",
+      "bytes": 8101,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/reset_boundary_audit.tcl",
+      "sha256": "906acc8dbbb376e2490013a1db277c66f6910d60eec28fcc3e42688593f5aeb0",
+      "bytes": 3391,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/reset_repair.tcl",
+      "sha256": "d76acef16b6b3bd182d79eafad79ca06f9338f84e526bd0c91ada432eca4435f",
+      "bytes": 5851,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/resume_route.py",
+      "sha256": "f6551e0d7bb60f00cc04f1da33196548cd35288db74f97d9174ef92e657f6edd",
+      "bytes": 3393,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/route_arithmetic.py",
+      "sha256": "ed0cf14835cffc50670ccc5d7fc2571cebad5d9e9eb017cb3e62e30ea8a5f567",
+      "bytes": 7674,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/run.py",
+      "sha256": "14de7a1936fe2df3b659e08688c3453a9a4f66bbeddaeae987357a475abe2461",
+      "bytes": 56704,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/run.tcl",
+      "sha256": "4d969dcbff176df699d6544a75e0ded22654c034ae54cb2f292cafd8e7807db7",
+      "bytes": 9674,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/seed_regions.tcl",
+      "sha256": "2e80e01cd5b01454d62a6180f6c1eef76d62a367e2839f27cf2f46a2e8c7713f",
+      "bytes": 2768,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/signed_product_pair.py",
+      "sha256": "622e2404efd89533b3bb05d7a84123889850478b6cc9680887de6a2ccdf7938a",
+      "bytes": 5379,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/snapshot_migration.py",
+      "sha256": "e9ae01f5eb20ffd42385eb3567b1eff433ab9b087f44de15f81062c035a45df3",
+      "bytes": 4642,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/sram_compiler.lock.json",
+      "sha256": "196359f1baefb7369ab3c7cc7ec26261a58081867e1f6f0d560a2bd3c517da32",
+      "bytes": 1755,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/sram_floorplan.tcl",
+      "sha256": "df93557f6a9594ace6201f4755cb11a9b44e552c012501e8079107737911198d",
+      "bytes": 1979,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/sram_package.py",
+      "sha256": "b9c8e156d8862350a13e00da3605506c2c0b9de4b3c793f9c5c00f45f538d2cb",
+      "bytes": 3842,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/sram_signoff.py",
+      "sha256": "4c266089abd6add8f8ffcd0cf7e498078541f048b6990a444145c85e93f89801",
+      "bytes": 3248,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/sweep.py",
+      "sha256": "060e6bb8e10be66e36dab7d6f166dee265a990240d3430fa05e47035bb1b5080",
+      "bytes": 5324,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/synopsys.py",
+      "sha256": "1dae38ba611ef09ba70e5452d628e6f1c680f672626b86c61aba80035161ee3a",
+      "bytes": 63849,
+      "classification": "native_physical",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/system_constraints.py",
+      "sha256": "3b0ef905d3184411bd12e599bb182feae015ef607d6ccc8048ba7b2decbf3a17",
+      "bytes": 5040,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_analog_port.py",
+      "sha256": "bbcbc3db68ee09b923fb5eddd2c79d9f9bbb7174f8a7d13b09556aba5dc21371",
+      "bytes": 1463,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_async_mapping.py",
+      "sha256": "dc21de23b9ae9d6bc4c20317da6437dacb04789bed5983273558b46d8e13a089",
+      "bytes": 2970,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_async_pin_correction.py",
+      "sha256": "83df87ac21d6c7f876ec070700b0bc9cddb9a2321f1cdd4ac2a83ed520b309b8",
+      "bytes": 2954,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_canonical_net_names.py",
+      "sha256": "83e4d15a1ad1ae62ac54f124f95e2f1d9c7022b307aa043a2ba38de23359a649",
+      "bytes": 4777,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_cdc_opensta.py",
+      "sha256": "2c9d04f9128fd7931c0a043bdaf6f5c7260839d39d70c549e247467db3c020fa",
+      "bytes": 10723,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_checkpoint_state.py",
+      "sha256": "38984c8bf674e47e600724750826fe821382861231f30be06cc8aec1ef0cc97a",
+      "bytes": 2601,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_cohort_evidence.py",
+      "sha256": "4f9bc0b278b7d96310b90c965c8797dd36b31f306647b4f52dd73a0478049c34",
+      "bytes": 3557,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_core_power_openroad.py",
+      "sha256": "5679cd66e78cde47226bad590c7d041d5e2302254572f6cbf224192b5d2af4f7",
+      "bytes": 4147,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_finish_jobs.py",
+      "sha256": "e6d6cc016fa1ab91c895f5b77b44724afb4345f7f405d482ed17d1407657c905",
+      "bytes": 1755,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_mapped_system_constraints.py",
+      "sha256": "4608c7d2fb8e5b38331e6b4a59652c67ecad0a30f0e24f4812cf90d72f55e9b7",
+      "bytes": 3301,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_netlist_fanout.py",
+      "sha256": "ae0fdb790418fd98584f8e8b75922a5beec98662674a7431612362bae5599a7e",
+      "bytes": 1425,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_observable_cone.py",
+      "sha256": "1f86c0a1d8c2a487dbb3493faa2aba6c2814ecb9530ed953429b3312e1bfd042",
+      "bytes": 1575,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_parasitic_drivers.py",
+      "sha256": "a2bb64556011b43cfaf958c284b8f67183ccf3155782bdd3c7d45f3a87672fc2",
+      "bytes": 2012,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_parasitics.py",
+      "sha256": "40e4790c5eb4da53763107e67b387aae5f29100097e565ae9b78ab1072e85eee",
+      "bytes": 3110,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_port_alias_export.py",
+      "sha256": "b71560c791b561d2300874173f4da385ae23dc4703cf2ed371fd003e4d6231fd",
+      "bytes": 3463,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_product_compression.py",
+      "sha256": "6686bf4faaacaa01c1a75194ca85be8ed662d9e3f257ca387a65c330b6211583",
+      "bytes": 1636,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_pvt.py",
+      "sha256": "ae1bf8612c320f6849471814e3d57c49b0fc8a82354b81a644acf71ad05cb9a7",
+      "bytes": 1821,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_reset_boundary_openroad.py",
+      "sha256": "b982b00d2b6bcdea4330d6e1c00efb43fb001f1168f2db6071f1f8ca0ebc652c",
+      "bytes": 3990,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_reset_repair_openroad.py",
+      "sha256": "df31b51427b5fef711f6e95a44f24d3af14a95c3c6c4edaeba693fa316b19d62",
+      "bytes": 5496,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_route_checkpoint_openroad.py",
+      "sha256": "029636bb28fa55ca4b5aacc59bda2c6818f5625f57aa9cb0589980e3014eaaf6",
+      "bytes": 5709,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_sram_controller.py",
+      "sha256": "5d6b8b9ca6a58ae5ae7b5ada18075df17f2513e51970aebf023c1f887f126b58",
+      "bytes": 1595,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_sram_mode_timing.py",
+      "sha256": "9bdebfa50547ce027310b0077b3aab8e4064f1f9bfd108bf3284d6f5086cd24d",
+      "bytes": 2010,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_sram_package.py",
+      "sha256": "2261db5b2602ad37f71dbe2457ac120018c4d1e1335ec301fc86b0e8aa4961fe",
+      "bytes": 2125,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_sram_power.py",
+      "sha256": "d9fa077ce04291f089566114f382f430fae4af7f1da0455afaa188f455279f7a",
+      "bytes": 779,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_verilog_to_spice.py",
+      "sha256": "7f6f98bd85351dcb5c19a7fcffe53cda3a56cdaef025adb2634edc2ffc536de1",
+      "bytes": 1825,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tests/test_weak_driver_selection.py",
+      "sha256": "f2f82abcbccc54c6b3acc3c25a2094122d1c098f41bba6ae69e39350c2db9ba8",
+      "bytes": 2712,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/timing_audit.py",
+      "sha256": "9f5a04bcb01f8e6ab59db881732bb26d324873d2afbb4c1c24b2e10bb06a4ac2",
+      "bytes": 6875,
+      "classification": "native_physical",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/tsmc7_constraints.tcl",
+      "sha256": "fae15bf83e7789ba7fc56ab347449bc9112678df131c680475506bdfa334d6d8",
+      "bytes": 9844,
+      "classification": "native_physical"
+    },
+    {
+      "path": "physical/tsmc7_pnr.tcl",
+      "sha256": "7a40ce82996d60fd4bf31530d21126ecfcadd9644524014fd7a90ac93172d031",
+      "bytes": 13157,
+      "classification": "native_physical"
+    },
+    {
+      "path": "physical/tsmc7_sta.tcl",
+      "sha256": "a2e57bd59665c51ab84e6892e42c35920c7b1d093ec000f6ed86b9b97ad474e7",
+      "bytes": 2438,
+      "classification": "native_physical"
+    },
+    {
+      "path": "physical/tsmc7_synth_audit.tcl",
+      "sha256": "9d3cf715e1ad19ce3fa0b7e784b6aaf0d2c6b59bf738852587e619cdc08943f7",
+      "bytes": 844,
+      "classification": "native_physical"
+    },
+    {
+      "path": "physical/verify_sram_controller_eco.py",
+      "sha256": "6473da0d79cbe4ced91ba0fd6f2d5aceaa5ff95352de1331bfb5c329b0921249",
+      "bytes": 2286,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/verify_sram_system.py",
+      "sha256": "84d8e306a3ca5a3692f13f8c5b847d492e2a3dbca0da37fbb8c3cb9aa716476c",
+      "bytes": 4653,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/verilog_to_spice.py",
+      "sha256": "bec194a512743912e4c20cbaa42ae1329a3fe37cc1e9102ffde2ad600f7c5fff",
+      "bytes": 6515,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/weak_driver_selection.tcl",
+      "sha256": "8f5c3d6b4a6c3052ed14aaa3ae649a5813f1cc75a2f5f686499ca319f4889dae",
+      "bytes": 1613,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "physical/word_local_enable.py",
+      "sha256": "b9ca5400160ea921e1dd57465ce09a7e015a3ea330158927fd728c4ee5ca259a",
+      "bytes": 1579,
+      "classification": "legacy_physical_reference",
+      "python_parse": "passed"
+    },
+    {
+      "path": "physical/xyce_tools.lock.json",
+      "sha256": "ccefb2c7527af05269f849f52e2240410047dcb31c784ed5210a84ecef18ba89",
+      "bytes": 1211,
+      "classification": "legacy_physical_reference"
+    },
+    {
+      "path": "project/build.properties",
+      "sha256": "c9eab419acc8e933347b382db2d7642194cfd82421fc3a58930f6c4a8ace4c91",
+      "bytes": 18,
+      "classification": "project"
+    },
+    {
+      "path": "python/simd_eval/__init__.py",
+      "sha256": "6d9532be675af83fa0a445da8d5f328912abb35a2a16e1818fdaca35c3228c73",
+      "bytes": 75,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/architecture.py",
+      "sha256": "9d80da62b2ffffc4cc395ac7eba4b430301b03b309dfa250af088113df0182ab",
+      "bytes": 3097,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/area.py",
+      "sha256": "32c8b15254b71d3310830285b5fb3b16c6021cfba49e555aa10e18a6d2d86a3a",
+      "bytes": 2717,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/certification.py",
+      "sha256": "31e8eb4ba411a91a2df3b3e3775b90d97221f79ff36748385cd868d33a09a936",
+      "bytes": 4844,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/constraints.py",
+      "sha256": "5fbb2c91dc96470803f02cc6591957dc428da55bdf36df9fbb72c637acd5c212",
+      "bytes": 3354,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/cpu_reference.cc",
+      "sha256": "0fef881f5aa4afe62a22658ef232118cc83a78e382b90f18a134acb721dba9a6",
+      "bytes": 2456,
+      "classification": "python"
+    },
+    {
+      "path": "python/simd_eval/cpu_reference.py",
+      "sha256": "6da75e0087af58c6e3314b4e87d95e1547ec920eeede9c907185976a7c91e9d4",
+      "bytes": 2815,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/cycle_model.py",
+      "sha256": "42d11561dcd6dadc735661478a1ea9c814c2a4a5caab23ef58259754210a04fd",
+      "bytes": 3940,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/epilogue.py",
+      "sha256": "75cb0e512367800e013456124bbfb4fe705d34366d30f66be93e2a30c6f26f01",
+      "bytes": 4587,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/functional_coverage.py",
+      "sha256": "7fa94f7f6e7c5b6ea662eb33fcb8bc59c9911e94d611a0f70477e68817d2f070",
+      "bytes": 5341,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/hardware_contract.py",
+      "sha256": "94ed322f1a1f718173ec6fd1635cd63971fa9ca73c64874abe5284ee190c4961",
+      "bytes": 4039,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/quantization.py",
+      "sha256": "9a399a4751517d9abb9413c1061e21dde0a3372187d3da847821269709e13b2e",
+      "bytes": 3275,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/reference.py",
+      "sha256": "e5cab39703cee808a9f06227ba44a71ffb1eef8c45d289b60621856baea318dd",
+      "bytes": 6670,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/reporting.py",
+      "sha256": "0e3700d0a1f09288afe79692fa7a13a11eb41f29b5b5f9f7ba14dab42ee4e212",
+      "bytes": 21901,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/technology.py",
+      "sha256": "b748d5fb8cfee375006dbd1b841f158fa1caa81d47f30c92351a645ce992df62",
+      "bytes": 1764,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "python/simd_eval/validation.py",
+      "sha256": "94e8d0378ba94119e76e0a1db383725724229011ff6c1ea656ea89891c5a02de",
+      "bytes": 473,
+      "classification": "python",
+      "python_parse": "passed"
+    },
+    {
+      "path": "rtl/Asap7SramMacro.sv",
+      "sha256": "59419b268def73aa1787b0aed8d3822cd90cb7f74875cef308af579041995bbc",
+      "bytes": 651,
+      "classification": "legacy_or_baseline_rtl"
+    },
+    {
+      "path": "rtl/Asap7SramWrapper.sv",
+      "sha256": "1f707a609b6b5f69b24f2966cfc9805b01fbc6085f5435fe31bb6ef4223c8415",
+      "bytes": 340,
+      "classification": "legacy_or_baseline_rtl"
+    },
+    {
+      "path": "rtl/AsyncFifo.sv",
+      "sha256": "c2c29b20fff27b7ec7c55f1432482bf23c8d72f20e8db703a949fb0a027b20d9",
+      "bytes": 1659,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/ControlReplicas.sv",
+      "sha256": "06e0e4bf4616f3b603cdadcb8856690c0299518c2394c3eb734eb59021bd68b4",
+      "bytes": 14025,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/OperandReplicas.sv",
+      "sha256": "408556db65cf07c226e062ead0e8c5eadfc85af2e817ca663c70d51fe7e3ffcf",
+      "bytes": 822,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/OutputConvert.sv",
+      "sha256": "86c40fcf65341f907704213f553c7c08336a9763bf26fe0d1d5a5736e96f5de8",
+      "bytes": 4952,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/PopulationCount.sv",
+      "sha256": "6f3651951e66cb6e4574fb060a6316ba28d65940acfc9bc38c9f987581819ed9",
+      "bytes": 1550,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/PrefixAdd.sv",
+      "sha256": "93945589b96111b4d8ef17991bf6bb8273dde287e6edb9b3f6fa25119d6469f5",
+      "bytes": 859,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/SimdFpF2.sv",
+      "sha256": "f22ee75fbfeac9dc509e4225112933705ecf6a03ab9b472e36ed8b2124c8eabd",
+      "bytes": 2144,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/SimdFpF2Core.sv",
+      "sha256": "79dc9251c1247707e517b0670c6fa9e1563639bd450f21fcf761b5900a83dfd7",
+      "bytes": 41503,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/SimdFpHF.sv",
+      "sha256": "ff90d9918a7067e2f253bb7693d2ce7b7eb3cf80b9746d808a6327ff2a5d002a",
+      "bytes": 74915,
+      "classification": "legacy_or_baseline_rtl"
+    },
+    {
+      "path": "rtl/SimdFpHF12.sv",
+      "sha256": "95bd4032eeabfa6b22eda8d98a7b27bdd3f57521f211c47fbbe3c570a42afde3",
+      "bytes": 69116,
+      "classification": "legacy_or_baseline_rtl"
+    },
+    {
+      "path": "rtl/SimdNarrow32.sv",
+      "sha256": "cd3c5db195d39c8fdac6ae4c1cb6509697ef157a37c21ac53e2ed5407df68841",
+      "bytes": 1014,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/SramBank.sv",
+      "sha256": "1241553fdd8a81a3f5bfc268b3804c772beb45b5ad6256db75ee29a4f20adcc3",
+      "bytes": 3224,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/Tsmc7SramWrapper.sv",
+      "sha256": "96a90486c81ba5815873360da623d4e7c00339719643c01e0f498aef2c1c2d6f",
+      "bytes": 665,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "rtl/lzc.sv",
+      "sha256": "1e6794d2a77d5e696f74cc592327dc0d62bd6d690432a76dc433670e3bd61dfa",
+      "bytes": 838,
+      "classification": "active_rtl"
+    },
+    {
+      "path": "scripts/architecture/cycle_accounting.py",
+      "sha256": "967b04e4023bec1f4409ed767c83b0f2e85f5290c106e408a8cad5d5532ee4bf",
+      "bytes": 19585,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/model.py",
+      "sha256": "df5283e18668a0b415eb62924762c8950318d47b77ea7a475432170ad7e57b86",
+      "bytes": 11290,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/publication.py",
+      "sha256": "978599ece6269a80a8a6b1a0d555ecadf477eb64f20f33770efdf4addde9e6f9",
+      "bytes": 30353,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/publication_cycles.py",
+      "sha256": "9c3e73c2f5a3ab750291d37d2ceeff5e3e0c6a654c8d33c466f7bca5d9ca7316",
+      "bytes": 22487,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/render.py",
+      "sha256": "e888d600dedcef36cf04e4c3b29a6b44a7dbbcda9e7bea85a0ea703282ef0be7",
+      "bytes": 48132,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/reports.py",
+      "sha256": "ca2eca8cbafae24d047ed21f6d38dfc449c57093fdb700dcae56f70aa666defc",
+      "bytes": 15489,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/requirements.txt",
+      "sha256": "996ed12902eb4cb7dc4cd30688abe3cb733370bef70a84d074f526148d4d41b6",
+      "bytes": 52,
+      "classification": "scripts"
+    },
+    {
+      "path": "scripts/architecture/run_cases.py",
+      "sha256": "59b04e452e8d6bd4ffe6bd2f08a9d3165168d0b51dfb065e1a7a868fb51d0350",
+      "bytes": 13578,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/architecture/trace.py",
+      "sha256": "fc196d18138f47341492bc69111340ff910599103ecfad02fd1f11d6b51998e4",
+      "bytes": 24612,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/attach_area.py",
+      "sha256": "0e2d47b5e2b27d579c7efdf861d54f2add87efe312b3bdd371167c2968ce16f6",
+      "bytes": 837,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/audit_plan_results.py",
+      "sha256": "04e4b40bbbf7f536d3dd3ce9d47840a241e545f7c048c0c62bd4e17b2e4e7845",
+      "bytes": 17398,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/audit_source_manifest.py",
+      "sha256": "a80bab6dfe3501b8456b582ac0a299dd6edb2b850fde76e774edb008206fafe4",
+      "bytes": 2721,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/audit_sram.py",
+      "sha256": "d5abaa1d1be511cf0e4b97d86af717529a2cbf246de57747b8cffca994bc1142",
+      "bytes": 6054,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/benchmark_compute.py",
+      "sha256": "3424acae3a78163f135e7af0d92b053b12e216d09869d4d773687a7013100577",
+      "bytes": 6094,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/benchmark_layer.py",
+      "sha256": "58a51614c77667fe95b6d0600b83dcc1049dc0877eaf700e9275aa6298a5efc0",
+      "bytes": 6497,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/bootstrap.py",
+      "sha256": "6c185bd6aa9dab6461785c4fe1e26a4f30bb3f32bac174ea317baa202756fb1f",
+      "bytes": 2305,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/build.py",
+      "sha256": "d925ac943b58383bcd063d8acb8e2ce32c2fabe02fe341d49dcf0cf9620ab48c",
+      "bytes": 17592,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/build_architecture_docs.py",
+      "sha256": "780a6a7cf8c14e20af3118718557e28fc13191115595a5412b80c71d1c82b209",
+      "bytes": 9422,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/build_gate.py",
+      "sha256": "0482266c25ee063346e3fcf6290746462ae8c6840885d859960c71337472d5a6",
+      "bytes": 3331,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/build_pe_timeline.py",
+      "sha256": "e3b161fb498ef1e791a29daac6b61ce1980a3d91c283703508f09274f6acb298",
+      "bytes": 14618,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/capture_qwen_linear.py",
+      "sha256": "7c86c4ef2ad6cf767e609340abceee01b5d63c4106cf75d8fdb0eb0899a01280",
+      "bytes": 8387,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_aggregate_boundary.py",
+      "sha256": "a3df65995c77c42e6ce8b4bd6eb3e1888d68ba32b1a914dcb2cd1e2f1e2aba65",
+      "bytes": 3039,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_alu.py",
+      "sha256": "dd41c5e2c6f6205a691e6d3b6c3d9b47e7a4c97c3d708a7f9d84426cc0bfd005",
+      "bytes": 4793,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_arbitration_reset.py",
+      "sha256": "6a68bad08ad497f8d35ee9d1b5b29d77174ae07728b6438d3d1945dcee68e6a1",
+      "bytes": 2457,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_array.py",
+      "sha256": "8bcf48699e618133363682ef2a2bd1274e42e128ee06cc9c5e2105cbe27c704a",
+      "bytes": 4881,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_array_cycles.py",
+      "sha256": "9663a564a53ea670d3ed3999fe480bdaacb6e740241a1354a49072b365244ce5",
+      "bytes": 4307,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_array_events.py",
+      "sha256": "6bf25e994c0891f49cea70bb0dde0f6ff903d0c3bda70f45a89af1c2a294b137",
+      "bytes": 6503,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_array_hazard.py",
+      "sha256": "c991e9eabab8a80a48f78a9219a5d6595176488ed270abc1fe38711568ef9d50",
+      "bytes": 3787,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_auxiliary.py",
+      "sha256": "3fa7ece91db51e78c5c40857fdee712186f6fee96444d67ea327419ced0e36d1",
+      "bytes": 2912,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_cdc.py",
+      "sha256": "7d7f3372ad81f4718e82d18696bb5af97dc16f1b47b417c4622f230e2842a640",
+      "bytes": 2992,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_cdc_matrix.py",
+      "sha256": "4836d9ec00f42c59c6f83a9bbf673d9df06d12798327c7ec70aef0c8a1518234",
+      "bytes": 1873,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_context_read.py",
+      "sha256": "1975700b40eee098dafdd1f2927159f9ebca8ccc7e30cec1e0f33b471737e775",
+      "bytes": 2558,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_control_cell_mapping.py",
+      "sha256": "62ff2d6b609e7ef3851d82de412e29e92a3c06abb7eb197c2b0b111328b16818",
+      "bytes": 4576,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_cycle_stress.py",
+      "sha256": "7682db321aaa516836c0626fdf06544686f0e93c008eee286dcefbac39d68aa0",
+      "bytes": 4294,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_descriptor.py",
+      "sha256": "e07b918ec192c6b0611c2e542e430a08b097a9bbcbbaf5ca07ba94a0a8623760",
+      "bytes": 22956,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_dma.py",
+      "sha256": "5b017346de62a159e2b25e88b366c1659fa388caccdbcd5136b97a811a3c1dd6",
+      "bytes": 1611,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_double_buffer.py",
+      "sha256": "f1da307bb96f3659ea858f3a73059b7ba56874aea0557338f72910ba08fb6d9c",
+      "bytes": 2832,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_dram_adapter.py",
+      "sha256": "9593c78ef72652e53ef4988fee68a3b325deb157613becaa27393438cc220800",
+      "bytes": 2173,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_elastic_preparation_word.py",
+      "sha256": "4033aeaa5aaf11e1f40c0134dbade6ced59eed293220175158f1471ed0dcc5bc",
+      "bytes": 4538,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_encoded_descriptor.py",
+      "sha256": "5fd10bd35f1dd2bac8c3cb25f880f53677ca4936ddf891cf53f547fed6963864",
+      "bytes": 2843,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_epilogue.py",
+      "sha256": "7b71630b3e2113d07bf15f1476f3ae676a767c39e379032d40283b438766c079",
+      "bytes": 15523,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_equivalence.py",
+      "sha256": "96ab6cd6f75265807fe4a37a9aff795c599adb5726e560761fceab82c052f00d",
+      "bytes": 2911,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_event_equivalence.py",
+      "sha256": "d4a8b33ffb4e8550b368fb8cbcd365dae0d69c2412509416668ee41e387c7910",
+      "bytes": 2437,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_expansion.py",
+      "sha256": "871f805067ce57f3fc03e2a3eecd25e7c72d4ced5a9269fc7b24116fdb492991",
+      "bytes": 1652,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_faults.py",
+      "sha256": "1a581cb88887de394f2b59afac3038e8b542b2cdf1291514153286375d8b5f5c",
+      "bytes": 3025,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_functional_coverage.py",
+      "sha256": "832dcf1c5fe10759dd37d4c017880410154296a5d7e8a044954d9b795108afde",
+      "bytes": 16599,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_grouped.py",
+      "sha256": "801d4009f135d5e0bfa31075a33e01c68bede5fd4403fdff0838b1be794b60bd",
+      "bytes": 21183,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_ii.py",
+      "sha256": "357d158b5dce549cf07288c5f88f716ecb50468c7ff4939e3f4c8d18b23229c1",
+      "bytes": 3028,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_long_k.py",
+      "sha256": "25e8a58c8241e94025f645973bfbe47d529f7f1becc2d26008583694cee803d7",
+      "bytes": 3990,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_narrow.py",
+      "sha256": "fb85514c98d68199ebfb2318f401b976c78dabdcb19aa3180e9ce805607d27f7",
+      "bytes": 2270,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_native_prefetch.py",
+      "sha256": "9949e34e34d23f2ed1e14e5d7a225ca1e48fb69844918d38fade45af3feda77e",
+      "bytes": 4542,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_native_sram.py",
+      "sha256": "0467273c667ec0831b690db78ce77da48c3ebd0a0b7fa9383d6da5aee97d1563",
+      "bytes": 2540,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_observation_state.py",
+      "sha256": "a53fc46e943429ef3202cbced49cab37db14d2e86dad6d2e94e81f842ba543a6",
+      "bytes": 3595,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_output_convert.py",
+      "sha256": "87b17e67be37af72a52a2837f48a04acf85c911fe2e081559f1df7edd4df55b2",
+      "bytes": 3457,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_packed_a.py",
+      "sha256": "90d9ebc86cd6f00929d6a0ecb2af4c56d43cdbb3c1d8a7a800fc496757828ce4",
+      "bytes": 2296,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_pe.py",
+      "sha256": "664427727fa36be88fe101b7781484cda5bf2eecde87f97a27d5dc851bda3561",
+      "bytes": 5030,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_pe_long_k.py",
+      "sha256": "ec4ea61c066eb6fcd56a0d981d0c0aad88c2511efd7fada0eb136cfb815f0ef3",
+      "bytes": 4575,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_pe_reset.py",
+      "sha256": "d49a10f60fc1eb28df3f0845d21d7dea250fed1becc25797033d2567a1c795f5",
+      "bytes": 2428,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_pe_state.py",
+      "sha256": "fea7093aabd8e4a52fc92c1cadd68bb25e5d86ec9bda9b1c463353f8567ee29e",
+      "bytes": 3701,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_population_count.py",
+      "sha256": "5559b7b2797c853eae819aa6f7f626eb094746644467fe59cbda021430b009ba",
+      "bytes": 8530,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_preparation_controls.py",
+      "sha256": "969e503b7e79e19d6f6ee6caf1111021ce0db8b540ae897036c45c0b970fea3a",
+      "bytes": 3010,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_ready_lookahead.py",
+      "sha256": "be7367c910c530a17023950b38da84875a75e7734fc129e6b391a3e2b5f3a1ed",
+      "bytes": 4024,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_reset.py",
+      "sha256": "118a5690614f8e45ad1d950000c5945f4fa7a1307761c44d228b0410fc23e8d1",
+      "bytes": 4592,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_response_fifo.py",
+      "sha256": "a2cff63cf7fabde3de1ae6a2689449e6798c5ddd6cf642f7f5ab54d39f8fcbeb",
+      "bytes": 1581,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_scratch.py",
+      "sha256": "e0a2e3f57bd9e5986aa352760d97cebcf749cf14c356bb1184dcb5271b910483",
+      "bytes": 4605,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_sim_threads.py",
+      "sha256": "c48c85ed017016c6da30998d88889f8167cdc72dc94194655014ca51ee53bc88",
+      "bytes": 3300,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_sram_bank.py",
+      "sha256": "b2d23c1dd6a952dfd010d6ad03b36598e21f0520d72afb0e3fbda93e6c73a8a0",
+      "bytes": 1296,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_synchronizers.py",
+      "sha256": "e6c4c7232f2698052829ba6d05e86fae73a999ffc68eff762bc391d53ef0bf09",
+      "bytes": 2898,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_system_cdc.py",
+      "sha256": "1065791dcfbf2f4679a52b95cda50ce0af7ed89754707933cdcf8aa8402e3a34",
+      "bytes": 9034,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/check_vcs_portability.py",
+      "sha256": "8b8758bb711143c1dd3d56244ed60014483da3b6c939a5b3bce7a767fba4d220",
+      "bytes": 3130,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/collect_results.py",
+      "sha256": "500e8071a0ee4924a6fcedefd42c2294b072e0e549e1a42c7f514b9a79d17554",
+      "bytes": 8289,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/compare.py",
+      "sha256": "201afd8f95a1c7a2b07a42984a3ce6337c609f54fa90e74446ff32ef52dee7f3",
+      "bytes": 768,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/compare_simulators.py",
+      "sha256": "4f613fe1f77e6c057c1d5c67b6074df91841002d9c914fac3c84d0a2fb581a77",
+      "bytes": 2800,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/export_codes.py",
+      "sha256": "35caf04f8310466c214590d5e5e807d0022be4b33598957fbf62b8ea65a06816",
+      "bytes": 1876,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/export_ip_patches.py",
+      "sha256": "179ce14d6e04eb339018db88b7c5551e8df2866882bf1d69624a03eaefc3fad1",
+      "bytes": 1314,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/export_linear.py",
+      "sha256": "dfed405e535d7a0a7cd77c6e2852c5db3a3fcdd23b3e4b508de529c107f6e7e8",
+      "bytes": 7832,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/export_tsmc7_identity.py",
+      "sha256": "64ff235400776ceea74bf27b64db9ea7285ae548e75977c71cfa39268acdc471",
+      "bytes": 2580,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/freeze_verification.py",
+      "sha256": "72a1789aaf34f7fd6641f20a51f665ee58f748b63fd2cade72c684bf15bcc899",
+      "bytes": 4910,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/generate_fp.py",
+      "sha256": "0f8062070ceba835c6dc1ad40215b94970fef2036f10cb58115c7ccaa3545176",
+      "bytes": 8441,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/generate_fp12.py",
+      "sha256": "b7788114aaf9bbae2c09005ffb7991ab36a4d3544af7806ff3bb0244a8e113fc",
+      "bytes": 13352,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/generate_fp2.py",
+      "sha256": "93ac51d0901566203b7ce9ae04fcc875567b0055bbb4cb6f122ff4a334d5d664",
+      "bytes": 1754,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/memory_inventory.py",
+      "sha256": "0971348f888f6b0b3e7af7c2a4c8da8a5e34c30f06deb7fb32f345b8b95c89a7",
+      "bytes": 2667,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/pe_timeline/catalog.py",
+      "sha256": "2393109ff5110e7c63378c9e3c1014379ab07718ba4404d9d7a716bb07b38097",
+      "bytes": 9054,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/pe_timeline/check_viewer.py",
+      "sha256": "dc52b123f0c05f0e26959a4328d60f7b1081560b3143dce0a66414191e1f4e12",
+      "bytes": 9038,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/pe_timeline/pe_cases.py",
+      "sha256": "363f2025df40481b8ad2f09f94d2f1c52e16bc81b96c4b79b63cee9030764c51",
+      "bytes": 6892,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/pe_timeline/timeline.schema.json",
+      "sha256": "84da6c0e9da709c87acc56bb32fd9c377269e3ab46953fb04d0a96aaac46d656",
+      "bytes": 7008,
+      "classification": "scripts"
+    },
+    {
+      "path": "scripts/pe_timeline/viewer.css",
+      "sha256": "7d325aa99342a94ff2b310557d31570e522e316b89873469bc0f6fd7bf2628d1",
+      "bytes": 4592,
+      "classification": "scripts"
+    },
+    {
+      "path": "scripts/pe_timeline/viewer.html",
+      "sha256": "c4ffad688819e37bde070fd601281d04e8b03965f69398293073a2ef6c00ba67",
+      "bytes": 3116,
+      "classification": "scripts"
+    },
+    {
+      "path": "scripts/pe_timeline/viewer.js",
+      "sha256": "2e77268fcfb6dbc64819b3c6404e6fe34a6b86147b00443169cceb94b55c74fa",
+      "bytes": 26392,
+      "classification": "scripts"
+    },
+    {
+      "path": "scripts/pe_timeline/waves.py",
+      "sha256": "0ab4def722fae2495fdddfc53b92ea447fbad483773eb8cdc1b56a06e7620e2f",
+      "bytes": 14139,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/plot_layer.py",
+      "sha256": "21031e33e8d477b7ee5269cf00875cc27990d92dfc2eaf2f3d962fc71c37dba5",
+      "bytes": 7734,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/prepare_asap7.py",
+      "sha256": "b6c902618d06aba0e5883161fc271ed1b0d7d344267f35e700ba3c581e97de21",
+      "bytes": 3675,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/prepare_dramsim.py",
+      "sha256": "24ccc4f960f7cdca1052d479218dc7dac95de96806562ea5954648090ceaa693",
+      "bytes": 5005,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/prepare_tsmc7.py",
+      "sha256": "17f3411973c1ea5fec144a1eaf73a4a8a0ec710ca42af535827fa9bf2be4d59e",
+      "bytes": 8311,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/regression.py",
+      "sha256": "17628e428c9a1cd7e1abdf13150ffb4e3e9540b6f0d9db9aad24af2bf71b769d",
+      "bytes": 5441,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/report_code_coverage.py",
+      "sha256": "fb8a07ef561fc0ce983aa53ba45b9055a16d44db4b13c645648cdffc15c66aa6",
+      "bytes": 3787,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/run_gemm.py",
+      "sha256": "bf4a56059100508a1c3331a8bbbf86ab84d3bce5f7b66cc46c9bfae84f3e8f76",
+      "bytes": 10620,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/run_quantized.py",
+      "sha256": "a5f2de61edc5cdabb750e1c3f8a3dfde5002ae32f5bd5496fe2aa20158870723",
+      "bytes": 10260,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/run_verification_cohort.py",
+      "sha256": "c9ef2f46e36f144e189811968e817160ea7005ac8511138fd644ba3d1df534e6",
+      "bytes": 19966,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/runtime.py",
+      "sha256": "9fc0d3938de0804765c9c4f97d193318d7d791778c80c740600a7ca360def455",
+      "bytes": 3042,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/tsmc7_flow.py",
+      "sha256": "af463ccf1437d87afca587755c94e7cf13fbe003779db79239a0654f0f84c2e3",
+      "bytes": 9649,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/vcs_backend.py",
+      "sha256": "e601484db8262c5630aad18fc55eec25e4d961e10fbb5e0ab07477c889eb880c",
+      "bytes": 12215,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "scripts/verify_migration.py",
+      "sha256": "cfba263c3df303c33fd074cb6b9d6b615f04e9e9c7723c676f5b91cb8c7e1ae0",
+      "bytes": 9413,
+      "classification": "scripts",
+      "python_parse": "passed"
+    },
+    {
+      "path": "sim/alu_main.cpp",
+      "sha256": "e92a3c84e2fadc711b2c477ead8b2a61e969308727e7856bcec24b1f22652a38",
+      "bytes": 2697,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/array_main.cpp",
+      "sha256": "5bcde79085b2cc6492d58419bd5a88bf8bb0f525267cc714ffab371aeb8d0db5",
+      "bytes": 3758,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/assertions.hpp",
+      "sha256": "c9972b969e85e353297e523a526a553bce4cf80460a8557e85d1240446617878",
+      "bytes": 797,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/clocking.hpp",
+      "sha256": "899da45af0cff695c6068eb7e8cd7786ede9299c2b285168e60ed7e78a3751be",
+      "bytes": 446,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/coverage.hpp",
+      "sha256": "0dd5935f0107fdece24e9d20cf530533910d4aa40f196bafc0e51470676ee118",
+      "bytes": 726,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/dma_main.cpp",
+      "sha256": "a8b84ac1c7daedd83df214533053b69dc64f4c53a21a93e409bc061c74529826",
+      "bytes": 5177,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/dram_adapter.hpp",
+      "sha256": "e92627a56de835e657d5e4702cde65bbec9f9f3962686233830995f3711ab628",
+      "bytes": 4261,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/gemm_main.cpp",
+      "sha256": "4792411e1f5bf66f69065bc228974ed6fe95b0e46b4665223f8553046b46d2ca",
+      "bytes": 20116,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/pe_main.cpp",
+      "sha256": "0119e305fb90fcda0deee3ec7966c1ebd3f0df6d6f0119eaa9953d18474d6180",
+      "bytes": 12936,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/system_main.cpp",
+      "sha256": "713c6e684ace78cc97490bfec057f7d366e00bb95726ae8f43998c2c675ccc0f",
+      "bytes": 21169,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/wide.hpp",
+      "sha256": "2b1fd82b2f5e485c167cf9160f1c6266402ae4dc9c70df3b4f388b8881bc66c2",
+      "bytes": 499,
+      "classification": "sim"
+    },
+    {
+      "path": "sim/write_dma_main.cpp",
+      "sha256": "4ea759fc5ca8a9c10bf23da0b90391e4796d908969e3cf64d517e4dba2868310",
+      "bytes": 5637,
+      "classification": "sim"
+    },
+    {
+      "path": "src/main/scala/simd/Arbitration.scala",
+      "sha256": "e8242aab5af23ae5fc371a312d86f1adbfce3cba923c858655f5461d1b8ee429",
+      "bytes": 785,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/ArbitrationProbe.scala",
+      "sha256": "99cee41fcf65fa5ce5c9afd049b22793eac9ef9d8eec7922a0cdf4c42c37f4f9",
+      "bytes": 558,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Architecture.scala",
+      "sha256": "2f6435db7d02547354c9eecd7ab27ad32d4e22ac40c6ed5e4c1b23ae4cc6f355",
+      "bytes": 2125,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Arithmetic.scala",
+      "sha256": "8a81fddb502fd8257a82127ad86e05f09f416503f8c4ac30c10cffc8a9a1c67b",
+      "bytes": 30737,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Array.scala",
+      "sha256": "f53cb03a26acf24e8a74f69bd7d1a09b5b8533341507c0456fa30fb35e663478",
+      "bytes": 26724,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Dma.scala",
+      "sha256": "61c74d3909d21809dd84af92727d3f056469ac3f7e0d875505edff075e9f11c7",
+      "bytes": 4096,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/ExpansionProbe.scala",
+      "sha256": "102b04af57853b5fa78e72528ec58672b432689776bfe80a5082d3c2ddfb46db",
+      "bytes": 549,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Gemm.scala",
+      "sha256": "dad03ff0e99b81f918e7c3de70161e967d1c0e01f1fafe16487d88f53b9127b7",
+      "bytes": 36137,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Generate.scala",
+      "sha256": "0bff4d0e67641b63924171f31e496915695ced34785f41d352e7549417b6785a",
+      "bytes": 6892,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/Sram.scala",
+      "sha256": "e491cfe0ac29ec3479115146ad85e52829f7047a5bc4fdfe8ee80af9a084aade",
+      "bytes": 866,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/System.scala",
+      "sha256": "18d7c4ffed4c1d3e7da2e2f5bab0a72d0c9d91ca8f27197180c7ba2c625d6627",
+      "bytes": 26079,
+      "classification": "src"
+    },
+    {
+      "path": "src/main/scala/simd/WriteDma.scala",
+      "sha256": "9482b8d9b8045f0d3c4b59f9b6795061da05b976e50bbf998e48fd45d9bc07c1",
+      "bytes": 4069,
+      "classification": "src"
+    },
+    {
+      "path": "tests/ResponseFifoProbe.sv",
+      "sha256": "1ce9dc7b962ae0100a85b3e1225987e5419ed614238173b874e6753c507b96c8",
+      "bytes": 648,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/SynchronizerProbe.sv",
+      "sha256": "16dfa01ad4f5892dc39dca508e623b9f19a10c7c87328685a6d2c71242c82165",
+      "bytes": 303,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/arbitration_reset.sv",
+      "sha256": "db977167d79ccd768ce9e36d9e9da67a0ec0b0eb386a454c4520a5068f81775c",
+      "bytes": 1315,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/cdc_main.cpp",
+      "sha256": "1c78c78b1954b8e4e09e7ed50205aa530f4dd4403813dbd3580bd286427151c3",
+      "bytes": 3109,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/dram_adapter.cpp",
+      "sha256": "edba22310dd3d338c019960db80405656e19672a7eb5ca222948970b6496ba0b",
+      "bytes": 2278,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/dram_drain.cpp",
+      "sha256": "2d08454c4d863fa151f9a397c2f8b38a2297cf13f096842d04ec05f57d3ba9de",
+      "bytes": 1282,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/expansion_main.cpp",
+      "sha256": "d214fc24eb0809d397d64808c6b6fb51bb9b2d5ff55f4693357fb9a71cfd4a84",
+      "bytes": 1187,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/fp2_portability.sv",
+      "sha256": "1b689f352d5a024c58551fa05368825dc18f82bbad566fa5a42aefc6c7630307",
+      "bytes": 691,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/narrow_main.cpp",
+      "sha256": "5e2a36f71f6ad26a952e2f87c6e23dad5db86cd2fd4e03f8f19bb0537881c81d",
+      "bytes": 686,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/output_convert_main.cpp",
+      "sha256": "88777113d956b6cb0060aacab449712003f933c32413795d56aeb8b6ffae3d0d",
+      "bytes": 1004,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/response_fifo_main.cpp",
+      "sha256": "22337c88b9ea098ad3977c7a496f8450e02c827d6f74ded192fb2fdc6421d79e",
+      "bytes": 2980,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/scalar_gate.cpp",
+      "sha256": "ce54481de3053720ebe170f2c3f1818f27dbb6d09a9498f34fa2f27f06997543",
+      "bytes": 1749,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/sram_bank_main.cpp",
+      "sha256": "527d2d76c111fd248259dda7d86d1e041887e651e407bc5596b3b76f1c9f9664",
+      "bytes": 2839,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/synchronizers_main.cpp",
+      "sha256": "918400e849ec717d23b010d4ccd36146db15edac18048797feaf18dac6b21275",
+      "bytes": 1238,
+      "classification": "tests"
+    },
+    {
+      "path": "tests/test_architecture_docs.py",
+      "sha256": "eb6c84385bcb761b172682527cefb7490c06cf8d33b7fb3420b90cfc12f47fa0",
+      "bytes": 4702,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_area.py",
+      "sha256": "d5dd0b94e755e24b1cd35afcd17f59be4f1d78cbb6fd45f01bc199b24ef3930b",
+      "bytes": 1911,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_asap7_migration.py",
+      "sha256": "fa758e705f3dd3c1f61b9cdbe965023f62c520972ebdacd9071b86859bd19bce",
+      "bytes": 3707,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_certification.py",
+      "sha256": "64f5ac6c10d0853b7cad69476e55dd6cdc428b0124e9cb708fa25143ebe49893",
+      "bytes": 4062,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_code_coverage_report.py",
+      "sha256": "6be222f1fea50b06acd9ca2497c6591f23022e061e51d0bfc1890152e9253b9b",
+      "bytes": 1375,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_constraints.py",
+      "sha256": "c5e70e09952afd0730df3fe9392ba87d75836b3e5f38fb11e6bfe611a0c6d3cb",
+      "bytes": 1496,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_coverage.py",
+      "sha256": "d5b5257e24536b81617dff46e86df95679e00f8c7d42f5eac1408bc941bed0c4",
+      "bytes": 5356,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_cpu_reference.py",
+      "sha256": "de2d222de65ebc0d075c0739f05b4ff906c10f1f2f7f7b1201b472521ccc6177",
+      "bytes": 1720,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_diagnose.py",
+      "sha256": "cbc2f86c8c2aa63f1e5c5af41ca1303de59000e0e0a7ace4a691b071d6dbbbea",
+      "bytes": 1987,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_functional_coverage.py",
+      "sha256": "57ba83e8796d537d0c2170bb4cc93580667af5058861b93e724ff069345e84c0",
+      "bytes": 3797,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_memory_inventory.py",
+      "sha256": "7fe9c89153fd483ba2e5a441de3f90bc862767f78d52549b04873f235e5cd843",
+      "bytes": 1020,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_output_reporting.py",
+      "sha256": "cbf00634d425afa06d18175d6a703b1de4be670539ba64816748b561342a4687",
+      "bytes": 1897,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_prefetch_reporting.py",
+      "sha256": "cf1811e243d3489456609e3e1df0f9a9d2f2dce50475d8fb6ecdaa57f1879e9b",
+      "bytes": 1014,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_quantized_input.py",
+      "sha256": "bbd3c784cf7070c5ac1f542a66bf1f6a3136b2009bead19d408e17b1a8d8d724",
+      "bytes": 1575,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_reference.py",
+      "sha256": "9e6edf33787d870ce69885bdd10a6a365aa7334e9920639d85ceabf7375f68e6",
+      "bytes": 10820,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_response_validation.py",
+      "sha256": "ed8a6b34c6ff7b34d4663ee0646933c93a0fabe97991136b6edebf11cb904690",
+      "bytes": 1241,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_timing_audit.py",
+      "sha256": "c365f0b2570ad5eebeb634f450eb6a78528d57af827740022f8cf264d599721a",
+      "bytes": 7454,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "tests/test_tsmc7_migration.py",
+      "sha256": "90942c8c8f7162fb492376f318300da07b046ffd8b4a519d4d05a3f7b1f33346",
+      "bytes": 5438,
+      "classification": "tests",
+      "python_parse": "passed"
+    },
+    {
+      "path": "vendor/ASAP7_SRAM_LICENSE",
+      "sha256": "f729eadf714ca54a7b665f9094f9687ba7b7f2c30e6c294431d1f0e2b1144245",
+      "bytes": 1507,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/common_cells/assertions.svh",
+      "sha256": "d44ed5ffbbfb69c65f5b398428c6b5b5a1103883b925040cbc7bece257d13b1a",
+      "bytes": 9449,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/common_cells/registers.svh",
+      "sha256": "4958be84265b95bf22983f5698d657239f1d9e4eae635163a63186b6b2a6ba08",
+      "bytes": 9339,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/common_cells_LICENSE",
+      "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7",
+      "bytes": 10329,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/cvfpu_LICENSE.apache",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/cvfpu_LICENSE.solderpad",
+      "sha256": "93b73d82e2a9049adbee0a6c4c3327fdcaa5acdb2217e669e196bb3c60c2b0e1",
+      "bytes": 10396,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/fpnew_cast_multi.sv",
+      "sha256": "abb8e0420facb0d1b1da4b70c060f71101e3140a6f9d9ad30264abe3b6388286",
+      "bytes": 43554,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/fpnew_classifier.sv",
+      "sha256": "cfff43772aea7d918cb0ab3c2e0e996ea34b8740d8edb43f359582ce9978546f",
+      "bytes": 2939,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/fpnew_fma.sv",
+      "sha256": "fa01fd6f8934056da2de855e3f53aa802006834d8ff1467899f8af67400e8845",
+      "bytes": 37298,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/fpnew_pkg.sv",
+      "sha256": "2abe80eb1ef173f4d2dacd68b29a11d3038b86dbd682f2fdff0203df11a2b9af",
+      "bytes": 19004,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/fpnew_rounding.sv",
+      "sha256": "67d0a15d9e418159eea18a4b521e5d30a563f251e058049041cb2a0cbb0327bd",
+      "bytes": 3724,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/README.md",
+      "sha256": "7333374d72f39b31c71e107ef2b7ed1d6964526a5ab93f5e556b9cff10352e35",
+      "bytes": 1528,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/cvfpu-fma-f2.patch",
+      "sha256": "fe8ecfd8266c53538fae0df95597e35f4d67567dd88f8d635920e0a337a2baf3",
+      "bytes": 6084,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/cvfpu-fma-hf12.patch",
+      "sha256": "50b430988e6ae2278183c836bcd98feb0228cd2f39c32abf2652d950cc381cf3",
+      "bytes": 92306,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/cvfpu-fma-hf8.patch",
+      "sha256": "1f3a1ecfa87b2e744febedb91e49940f76be1149862da4e9a7a2ab681a531736",
+      "bytes": 90742,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/cvfpu-manifest.json",
+      "sha256": "9cef0a576f1669048bb4276fd1138b28053fec418ffba5acc72af56b92717e10",
+      "bytes": 1409,
+      "classification": "vendor"
+    },
+    {
+      "path": "vendor/patches/dramsim3-drain.patch",
+      "sha256": "71bbac769bc0f1fc249e27b4fe89e17b81f335556ac85672c191b2c76bf244dc",
+      "bytes": 5699,
+      "classification": "vendor"
+    }
+  ],
+  "inventory_sha256": "28945c930470f0b3e801c28a963b411d735dd16a57dccf48644af73ca5db5e0b",
+  "python_parse_failures": [],
+  "inventory_is_not_semantic_or_physical_signoff": true
+}

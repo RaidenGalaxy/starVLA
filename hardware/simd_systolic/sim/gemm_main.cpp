@@ -69,9 +69,12 @@ class Simulation {
 #if HAS_SCRATCHPAD
   d.io_scratch_valid=0;d.io_scratchResult_ready=0;
 #endif
+  // The initial evaluation creates Verilator's hierarchical models before
+  // trace registration. The same evaluation runs when tracing is disabled.
+  simdEval(d);
 #if VM_TRACE
   if(const auto* path=std::getenv("SIMD_VCD")){
-   waveform=std::make_unique<VerilatedVcdC>();d.trace(waveform.get(),4);
+   waveform=std::make_unique<VerilatedVcdC>();d.trace(waveform.get(),SIMD_WAVE_DEPTH);
    waveform->set_time_unit("1fs");waveform->set_time_resolution("1fs");waveform->open(path);
   }
 #endif
@@ -85,7 +88,7 @@ class Simulation {
   // Establish a real reset assertion before the first clock edge. Starting
   // high before the model's initial eval does not create an asynchronous
   // edge in a two-state event simulator.
-  simdEval(d);d.io_coreReset=1;d.io_memoryReset=1;simdEval(d);
+  d.io_coreReset=1;d.io_memoryReset=1;simdEval(d);
   for(unsigned i=0;i<64;++i)step();d.io_coreReset=0;d.io_memoryReset=0;
   auto releasedMem=memoryEdges,releasedCore=coreEdges;
   while(memoryEdges<releasedMem+4||coreEdges<releasedCore+4)step();start=now;

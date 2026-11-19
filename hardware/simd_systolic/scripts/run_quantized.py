@@ -12,7 +12,7 @@ import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
 from simd_eval.reporting import workload_hash,write_metrics,memory_evidence,numerical_errors,utilization_evidence,dram_geometry,dma_link_metrics
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.reference import Format,Op,WIDTHS,ACC_WIDTHS,gemm,pack,operate,to_bits,decode
 from simd_eval.quantization import quantize,load_codes
 
@@ -99,7 +99,7 @@ def run(fmt='I4',m=3,n=5,k=17,group_size=5,stages=2,rows=2,cols=2,dram=True,npz=
                     commands.append(f'A 9 1 @{converted_tag}:{l*32}:64 @{gamma_tag}:0:64 0 {mask:x} {summed_tag} 1 {index} {int(g==0)} 0 0\n')
                     for v in range(valid):fp_sum[i+r][j+c*lanes+l+v]=summed>>(32*v)&0xffffffff
                     if g==groups-1:commands.append(f'O {4*valid}\n')
-    trace=out/'commands.txt';trace.write_text(''.join(commands));dest=ROOT/f'.build/system_{stages}_{rows}x{cols}'
+    trace=out/'commands.txt';trace.write_text(''.join(commands));dest=default_build('system',stages,rows,cols)
     build_guard,caps=validated_build(dest)
     started=time.monotonic()
     proc=subprocess.run([str(dest/'sim'),str(trace),str(core_ps),str(memory_ps),

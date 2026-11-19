@@ -15,7 +15,7 @@ import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
 sys.path.insert(0, str(ROOT / 'python'))
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.quantization import quantize, load_codes
 from simd_eval.reference import Format, Op, WIDTHS, encode, fp_operation, signed
 from simd_eval.reporting import numerical_errors, utilization, workload_hash, write_metrics,dram_evidence,sequencer_cycle_evidence,dma_link_metrics,native_prefetch_evidence,epilogue_evidence
@@ -33,7 +33,7 @@ def run(stages=2, rows=2, cols=2, dram=False, out=None, npz=None,
     if reference_backend not in ('rational','cpu'):raise ValueError('unknown reference backend')
     reference_evidence=dict(reference_backend='exact_rational');reference_seconds=0.0
     config_path=Path(dram_config).resolve()if dram_config else ROOT/'configs/ddr4.ini'
-    dest = Path(build_dir)if build_dir else ROOT / f'.build/gemm_{stages}_{rows}x{cols}'
+    dest = Path(build_dir)if build_dir else default_build('gemm',stages,rows,cols)
     guard, caps = validated_build(dest)
     output=output_configuration(caps,output_format,output_scale,output_zero_point)
     output_width=WIDTHS[Format[output_format]]if output else 32

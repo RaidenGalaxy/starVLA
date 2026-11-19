@@ -7,6 +7,8 @@ DRIVER_SOURCE=Path(__file__).read_bytes()
 sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.constraints import core_policy, system_policy
 from simd_eval.architecture import ARCH, require_f2
+if ARCH['process']!='asap7':
+    raise RuntimeError('historical ASAP7 physical driver; use physical/synopsys.py for N7')
 from asap7_platform import profile, excluded_cells, groups, block_end
 from build import sources,rtl_digest,elaborate
 from runtime import validated_build

@@ -1,6 +1,7 @@
 """One authenticated architecture contract; configured clocks are not signoff."""
 import hashlib
 from pathlib import Path
+from .technology import properties
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / 'configs/architecture.properties'
@@ -16,17 +17,26 @@ def read_architecture(path=CONFIG):
         if key.strip() in values:
             raise ValueError('duplicate architecture key: ' + key)
         values[key.strip()] = value.strip()
+    technology_path=None
+    if 'technology_config'in values:
+        technology_path=ROOT/values['technology_config']
+        technology=properties(technology_path)
+        if set(technology)&set(values):raise ValueError('architecture and technology keys overlap')
+        values.update(technology)
     for key in ('schema_version', 'stages', 'rows', 'cols', 'core_period_ps',
                 'memory_period_ps', 'dram_period_ps', 'sram_read_latency',
                 'sram_macro_depth', 'sram_macro_width', 'sram_macro_count', 'sram_capacity_bytes'):
         values[key] = int(values[key])
-    if values['stages'] != 2 or values['process'] != 'asap7':
-        raise ValueError('only the two-stage ASAP7 architecture is supported')
+    if values['stages'] != 2 or values['process'] not in ('asap7','tsmc7'):
+        raise ValueError('only the two-stage architecture and declared process are supported')
+    if (values['rows'],values['cols'])!=(8,8):raise ValueError('acceptance architecture must remain 8x8')
     if tuple(values[k] for k in ('core_period_ps', 'memory_period_ps', 'dram_period_ps')) != (1000, 2000, 1000):
         raise ValueError('acceptance clocks must be core=1GHz, memory=500MHz, DRAM=1ns')
-    if values['sram_read_latency'] != 1 or values['sram_macro_depth'] * values['sram_macro_width'] * values['sram_macro_count'] != values['sram_capacity_bytes'] * 8:
+    if values['sram_read_latency'] != 1 or tuple(values[k]for k in('sram_macro_depth','sram_macro_width','sram_macro_count','sram_capacity_bytes'))!=(1024,64,16,131072):
         raise ValueError('invalid SRAM organization')
-    values['architecture_sha256'] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    identity=Path(path).read_bytes()
+    if technology_path is not None:identity+=b'\0'+technology_path.read_bytes()
+    values['architecture_sha256'] = hashlib.sha256(identity).hexdigest()
     return values
 
 
@@ -34,6 +44,13 @@ ARCH = read_architecture()
 CORE_PS = ARCH['core_period_ps']
 MEMORY_PS = ARCH['memory_period_ps']
 DRAM_PS = ARCH['dram_period_ps']
+
+
+def validate_generated_contract(capabilities):
+    for key in('architecture_sha256','process','sram_macro','core_period_ps','memory_period_ps','dram_period_ps'):
+        if capabilities.get(key)!=ARCH[key]:raise ValueError('generated hardware contract differs: '+key)
+    if capabilities.get('contexts')!=16 or capabilities.get('stages')!=2:
+        raise ValueError('generated pipeline/context architecture differs')
 
 
 def require_f2(stages):

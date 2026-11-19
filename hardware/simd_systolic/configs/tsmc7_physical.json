@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "initial_standard_cell_utilization": 0.40,
+  "core_offset_um": 10,
+  "macro_channel_um": 10,
+  "tap_pitch_um": 10,
+  "tap": "TAPCELLBWP240H8P57PDLVT",
+  "left_boundary": "BOUNDARYLEFTBWP240H8P57PDLVT",
+  "right_boundary": "BOUNDARYRIGHTBWP240H8P57PDLVT",
+  "tie_high": "TIEHXPBWP240H8P57PDLVT",
+  "tie_low": "TIELXNBWP240H8P57PDLVT",
+  "clock_cells": ["CKBD2BWP240H8P57PDLVT", "CKBD4BWP240H8P57PDLVT", "CKBD8BWP240H8P57PDLVT"],
+  "fillers": ["FILL64BWP240H8P57PDLVT", "FILL32BWP240H8P57PDLVT", "FILL16BWP240H8P57PDLVT", "FILL8BWP240H8P57PDLVT", "FILL4BWP240H8P57PDLVT", "FILL3BWP240H8P57PDLVT", "FILL2BWP240H8P57PDLVT", "FILL1BWP240H8P57PDLVT"],
+  "signal_min_layer": "M1",
+  "signal_max_layer": "M10",
+  "routing_tech_lef_sha256": "5fa9cd6e4724f19a2054c22968af9b72ceca3ac055bbdda35aa324c55e187003",
+  "antenna_rules_sha256": "756215d2bdbc71655122213c5ac5bf572682abda19deecae615537cb00d2691a",
+  "colored_tracks": [
+    {"layer": "M0", "pitch_um": 0.040, "offset_um": 0, "masks": ["mask_one", "mask_two"]},
+    {"layer": "M1", "pitch_um": 0.057, "offset_um": 0, "masks": ["mask_one", "mask_two"]},
+    {"layer": "M2", "pitch_um": 0.040, "offset_um": 0.020, "masks": ["mask_one", "mask_two"]},
+    {"layer": "M3", "pitch_um": 0.044, "offset_um": 0.012, "masks": ["mask_one", "mask_two"]}
+  ],
+  "pg_horizontal_layer": "M8",
+  "pg_vertical_layer": "M9",
+  "pg_width_um": 0.8,
+  "pg_pitch_um": 10,
+  "sram_pg_pin_layer": "M3",
+  "sram_pg_strap_layer": "M4",
+  "sram_pg_strap_width_um": 0.08,
+  "sram_pg_strap_pitch_um": 5,
+  "sram_pg_abstract": {
+    "native": "TS1N7HSLVTA1024X64M4ZHOCP",
+    "lef_sha256": "64b8d8323514903f0cbfe95291568744c84283d091d9b81310fc7bbfa3d7a933",
+    "gds_sha256": "722d928dfbd8c5e1f2b3f144a17ea414e9b6639fff1c026e0ca27aefb5404908",
+    "deck": "techfile/pv/DRC/Calibre/1.3_2a/LOGIC_TopMr_DRC/CLN7FF_15M_1X1Xa1Ya5Y2Yy2Yx2R_001.13_2a.encrypt",
+    "deck_sha256": "6b02a886c1246879116144cc320a63727f006eb92119e6f7af0fedc2b5407c8e",
+    "markers_per_macro": 6,
+    "marker_sha256": "b2db18fd45068b306c6205ccc75d0b70286108aac6461b7df0a9be0b721a88c2"
+  },
+  "notes": "Initial block implementation choices. Tool checks and extracted timing must pass; these values are not foundry signoff certification."
+}

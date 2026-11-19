@@ -8,5 +8,11 @@ artifacts/*
 !artifacts/.gitkeep
 __pycache__/
 .pytest_cache/
+ucli.key
+icc2_output.txt
+.nodeIdDynamicRanges
 !docs/architecture/*.md
 !docs/architecture/reports/*.md
+!MIGRATION_TSMC7.md
+!docs/legacy/README_ASAP7.md
+!docs/review/*.md

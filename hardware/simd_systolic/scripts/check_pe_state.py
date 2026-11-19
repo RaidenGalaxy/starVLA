@@ -3,7 +3,7 @@
 import argparse,json,subprocess
 from pathlib import Path
 from check_pe import make_vectors,verify_output,dependent_response_overlap,ROOT
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 def state_vectors(commands,expected,caps):
     if not caps.get('fixed_state_commit'):return ''.join(commands)
@@ -46,5 +46,5 @@ def check(directory):
     (directory/'verification_state.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',type=Path,default=ROOT/'.build/pe_12_1x1')
+    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',type=Path,default=default_build('pe',2))
     check(parser.parse_args().build_dir.resolve())

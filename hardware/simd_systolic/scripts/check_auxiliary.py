@@ -5,11 +5,11 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.reference import Format,Op,pack,to_bits,operate
 
 def check(stages=2,dram=False,build_dir=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/system_{stages}_2x2'
+    dest=Path(build_dir)if build_dir else default_build('system',stages,2,2)
     build_guard,caps=validated_build(dest)
     if(caps['target'],caps['stages'],caps['rows'],caps['cols'])!=('system',stages,2,2):raise ValueError('build scope differs from auxiliary check')
     suffix=f'_sram{caps["sram_read_latency"]}'if caps.get('sram_read_latency',1)!=1 else''

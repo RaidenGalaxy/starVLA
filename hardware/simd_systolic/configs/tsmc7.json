@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "process": "tsmc7",
+  "family": "tcbn07_bwph240l8p57pd_base_lvt",
+  "vt": "LVT",
+  "liberty_model": "NLDM",
+  "nominal_voltage_V": 0.75,
+  "time_unit": "ns",
+  "capacitance_unit": "pF",
+  "metal_stack": "15M_1X1Xa1Ya5Y2Yy2Yx2R_UTRDL",
+  "technology_file": "PRTF_ICC2_N7_15M_1X1Xa1Ya5Y2Yy2Yx2R_UTRDL_M1P57_M2P40_M3P44_M4P80_M5P80_M6P80_M7P80_M8P80_M9P80_H240.13_1c.tf",
+  "rc_prefix": "cln7_1p15m_1x1xa1ya5y2yy2yx2r_mim_ut-alrdl",
+  "sram_compiler": "tsn7_hsspsram_20151201_130a",
+  "sram_configuration": "1024x64m4",
+  "sram_native": "TS1N7HSLVTA1024X64M4ZHOCP",
+  "sram_instance_counts": {"a": 2, "b": 4, "c": 2, "aggregates": 8},
+  "corners": [
+    {"name": "tt25", "process": "tt", "voltage": "0p75", "sram_voltage": "0p750", "temperature": "25c", "rc": "typical"},
+    {"name": "tt85", "process": "tt", "voltage": "0p75", "sram_voltage": "0p750", "temperature": "85c", "rc": "typical"},
+    {"name": "ssn40", "process": "ssgnp", "voltage": "0p675", "sram_voltage": "0p675", "temperature": "m40c", "rc": "cworst_CCworst_T"},
+    {"name": "ss0", "process": "ssgnp", "voltage": "0p675", "sram_voltage": "0p675", "temperature": "0c", "rc": "cworst_CCworst_T"},
+    {"name": "ss125", "process": "ssgnp", "voltage": "0p675", "sram_voltage": "0p675", "temperature": "125c", "rc": "cworst_CCworst_T"},
+    {"name": "ffn40", "process": "ffgnp", "voltage": "0p825", "sram_voltage": "0p825", "temperature": "m40c", "rc": "cbest_CCbest_T"},
+    {"name": "ff0", "process": "ffgnp", "voltage": "0p825", "sram_voltage": "0p825", "temperature": "0c", "rc": "cbest_CCbest_T"},
+    {"name": "ff125", "process": "ffgnp", "voltage": "0p825", "sram_voltage": "0p825", "temperature": "125c", "rc": "cbest_CCbest_T"}
+  ]
+}

@@ -3,7 +3,7 @@ import argparse,json,random,subprocess,sys
 from fractions import Fraction
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.reference import Format,WIDTHS,ACC_WIDTHS,gemm,pack,to_bits
 from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
 
@@ -60,7 +60,7 @@ def verify_output(stdout,expected,expected_macs):
 
 
 def check(stages=2,rows=2,cols=2,k=17,pipelined_read=False,build_dir=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/array_{stages}_{rows}x{cols}'
+    dest=Path(build_dir)if build_dir else default_build('array',stages,rows,cols)
     build_guard,caps=validated_build(dest)
     if (caps['stages'],caps['rows'],caps['cols'])!=(stages,rows,cols):raise ValueError('build scope differs from requested check')
     commands,expected,expected_macs=make_vectors(caps,k,pipelined_read)

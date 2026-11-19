@@ -57,7 +57,9 @@ def make_case(case, directory):
     rng = random.Random(207)
     def value():
         v = rng.randrange(-2, 3)
-        return v & ((1 << WIDTHS[fmt]) - 1) if fmt < Format.F4 else to_bits(Fraction(v, 2), fmt)
+        if fmt < Format.F4:
+            return v & ((1 << WIDTHS[fmt]) - 1)
+        return to_bits(v if case.get('fp_integral') else Fraction(v, 2), fmt)
     a = [[value() for _ in range(k)] for _ in range(m)]
     b = [[value() for _ in range(n)] for _ in range(k)]
     weight4 = case.get('weight4', False)
@@ -181,7 +183,7 @@ def parse_log(text):
     return records, written, scratch
 
 
-def run(build, out, selected=None, baseline=None, resume=False):
+def run(build, out, selected=None, baseline=None, resume=False, cases=None, case_workers=1):
     guard, caps = validated_build(build)
     if not caps.get('wave_trace_instrumented'):
         raise ValueError('a --wave-trace build is required')
@@ -190,10 +192,10 @@ def run(build, out, selected=None, baseline=None, resume=False):
         if baseline_caps['rtl_sha256'] != caps['rtl_sha256']:
             raise ValueError('baseline RTL differs')
     out.mkdir(parents=True, exist_ok=True)
-    reports = []
-    for case in CASES:
-        if selected and case['name'] not in selected:
-            continue
+    selected_cases = [case for case in (CASES if cases is None else cases)
+                      if not selected or case['name'] in selected]
+
+    def run_case(case):
         directory = out / case['name']
         saved = directory / 'verification.json'
         if resume and saved.exists():
@@ -204,9 +206,8 @@ def run(build, out, selected=None, baseline=None, resume=False):
             records = [parse_log((directory / (mode + '.log')).read_text())
                        for mode in ['off', 'on', *(['baseline'] if baseline else [])]]
             assert all(x == records[0] for x in records)
-            reports.append(report)
             print(json.dumps(dict(case=case['name'], reused_verified_evidence=True)), flush=True)
-            continue
+            return report
         data, expected = make_case(case, directory)
         env = os.environ.copy()
         for key in ('SIMD_VCD', 'SIMD_CORE_PHASE_PS', 'SIMD_MEMORY_PHASE_PS'):
@@ -245,14 +246,18 @@ def run(build, out, selected=None, baseline=None, resume=False):
                 assert records['K'][0] == 1000
         report = dict(name=case['name'], passed=True, waveform_numerical_and_cycle_equivalence=True,
                       simulator_sha256=caps['simulator_sha256'], rtl_sha256=caps['rtl_sha256'],
+                      baseline_simulator_sha256=baseline_caps['simulator_sha256'] if baseline else None,
                       frozen_baseline_equivalent=bool(baseline), exact_output_match=True,
                       records=records, output_sha256=hashlib.sha256(json.dumps(sorted(actual.items())).encode()).hexdigest(),
                       input_sha256=sha(directory / 'input.json'), commands_sha256=sha(directory / 'commands.txt'),
                       waveform_sha256=sha(directory / 'wave.vcd'), log_sha256=sha(directory / 'on.log'),
                       waveform_bytes=(directory / 'wave.vcd').stat().st_size)
         write_json(directory / 'verification.json', report)
-        reports.append(report)
         print(json.dumps(dict(case=case['name'], passed=True, waveform_MB=round(report['waveform_bytes'] / 1e6, 1))), flush=True)
+        return report
+
+    with ThreadPoolExecutor(max_workers=case_workers) as workers:
+        reports = list(workers.map(run_case, selected_cases))
     write_json(out / 'cases.json', dict(passed=True, build=str(build), rtl_sha256=caps['rtl_sha256'],
                simulator_sha256=caps['simulator_sha256'], testbench_sha256=caps['testbench_sha256'],
                dram_library_sha256=caps['dram_library_sha256'], cases=reports))

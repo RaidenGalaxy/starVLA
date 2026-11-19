@@ -51,7 +51,7 @@ module SimdSramBank #(
         assign merged[byteIndex*8+:8]=heldStrobe[byteIndex] ?
           pendingData[w*64+byteIndex*8+:8] : oldData[byteIndex*8+:8];
       end
-      srambank_256x4x64_6t122 macro (
+      SimdSramMacro macro (
         .clk(clock),.ADDRESS(address),.wd(rmw ? merged : writeData[w*64+:64]),
         .banksel(!reset && (doRead || doWrite)),.read(doRead && !reset),
         .write(doWrite && !reset),.dataout(macroData[b][w*64+:64])

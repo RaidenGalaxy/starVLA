@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 ROOT=Path(__file__).resolve().parents[1]
 import sys as _architecture_sys
@@ -13,7 +13,7 @@ from simd_eval.architecture import CORE_PS, MEMORY_PS
 
 
 def check(stages=2,dram=False,build_dir=None,out=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/gemm_{stages}_2x2'
+    dest=Path(build_dir)if build_dir else default_build('gemm',stages,2,2)
     guard,caps=validated_build(dest)
     if(caps['target'],caps['stages'])!=('gemm',stages):raise ValueError('fault check requires the matching GEMM build')
     out=Path(out)if out else ROOT/f'.build/gemm_faults_{stages}_{"dram"if dram else"ideal"}'

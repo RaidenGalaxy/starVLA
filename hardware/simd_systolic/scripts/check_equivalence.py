@@ -5,7 +5,7 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
-from runtime import validated_build
+from runtime import validated_build,default_build
 from check_alu import make_vectors
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ def check(stages,build_dirs=None,out_dir=None):
     vectors,expected=make_vectors(100,True)
     path=out/'vectors.txt';path.write_text(''.join(vectors));baseline=None;builds=[];guards=[]
     for index,depth in enumerate(stages):
-        dest=Path(build_dirs[index]).resolve()if build_dirs else ROOT/f'.build/alu_{depth}_1x1';guard,caps=validated_build(dest);guards.append(guard)
+        dest=Path(build_dirs[index]).resolve()if build_dirs else default_build('alu',depth);guard,caps=validated_build(dest);guards.append(guard)
         if caps['target']!='alu'or caps['stages']!=depth:raise ValueError('equivalence build scope differs from requested pipeline')
         result=subprocess.run([str(dest/'sim'),str(path),'101'],capture_output=True,text=True,check=True,timeout=600)
         (out/f'profile_{depth}.log').write_text(result.stdout+result.stderr)

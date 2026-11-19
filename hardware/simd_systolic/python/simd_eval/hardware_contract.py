@@ -30,9 +30,10 @@ def hardware_contract(caps):
                   contains_pe_context_state=has_pe,
                   context_logical_read_ports=2 if has_pe else 0, context_effective_write_ports=1 if has_pe else 0,
                   context_port_bits=512 if has_pe else None, seed_and_commit_writes_mutually_exclusive=True if has_pe else None,
-                  process='ASAP7', process_corner='TT', voltage_V=0.70,
-                  temperature_C=0, process_manufacturable=False,
-                  storage_implementation='asap7_sram_macro' if storage else 'registers', sram_macro_used=storage,
+                  process=ARCH['process'].upper(), process_corner='TT',
+                  voltage_V=float(ARCH.get('nominal_voltage_V',0.70)),
+                  temperature_C=float(ARCH.get('nominal_temperature_C',0)), process_manufacturable=ARCH['process']=='tsmc7',
+                  storage_implementation=ARCH['process']+'_sram_macro' if storage else 'registers', sram_macro_used=storage,
                   architecture_sha256=ARCH['architecture_sha256'], sram_physical_certified=False,
                   physical_frequency_certified=False)
     if storage:

@@ -18,36 +18,35 @@ def sha(path):
 
 def source_manifest():
     files=[]
-    for folder in ('src/main','rtl','vendor','sim','python','scripts','tests','configs'):
+    for folder in ('src/main','rtl','vendor','sim','python','scripts','tests','configs','physical','project'):
         files.extend(p for p in (ROOT/folder).rglob('*')if p.is_file()and
-                     '__pycache__'not in p.parts and p.suffix not in('.pyc','.so'))
+                     '__pycache__'not in p.parts and 'target'not in p.parts and p.suffix not in('.pyc','.so'))
     files.extend(ROOT/n for n in ('build.sbt','dependencies.lock.json','Makefile'))
-    # These physical-policy helpers are imported by the functional unit tests.
-    files.extend(ROOT/'physical'/n for n in ('coverage.py','system_constraints.py'))
-    files.extend((ROOT/'vendor/common_cells').glob('*.svh'))
+    files.extend(p for p in ROOT.glob('*.md')if p.is_file())
     return {str(p.relative_to(ROOT)):sha(p)for p in sorted(files)}
 
 
-def freeze(out):
+def freeze(out,include_pdk=False):
     if out.exists():raise ValueError('cohort already exists; do not overwrite frozen evidence')
     manifest=source_manifest()
     cohort=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()
     lock=json.loads((ROOT/'dependencies.lock.json').read_text())
     pdk={}
-    for family in ('asap7','asap7_sram'):
+    for family in (('asap7','asap7_sram')if include_pdk else ()):
         for name,record in lock[family]['files'].items():
             p=ROOT/'.deps'/family/name
             actual=sha(p)
             if actual!=record['sha256']:raise ValueError('PDK differs from lock: '+name)
             pdk[family+'/'+name]=actual
     versions={}
-    for command in (['verilator','--version'],['yosys','-V']):
+    for command in ([['verilator','--version'],['yosys','-V']]if include_pdk else [['verilator','--version']]):
         run=subprocess.run(command,capture_output=True,text=True,check=True)
         versions[command[0]]=run.stdout.strip()
     physical_reference={str(p.relative_to(ROOT)):sha(p) for p in (ROOT/'physical').rglob('*')if p.is_file()and '__pycache__'not in p.parts}
-    report=dict(schema_version=2,cohort_sha256=cohort,source_manifest=manifest,
+    report=dict(schema_version=3,cohort_sha256=cohort,source_manifest=manifest,
                 physical_reference_manifest=physical_reference,physical_reference_only=True,
-                pdk_manifest=pdk,process='ASAP7 RVT TT predictive reference; SRAM not physically certified',
+                pdk_manifest=pdk,physical_dependencies_frozen=include_pdk,
+                process='functional RTL baseline; physical process is not certified',
                 tool_versions=versions,functional_threshold_percent=99,
                 code_coverage_threshold_percent=None,full_plan_complete=False)
     out.parent.mkdir(parents=True,exist_ok=True)
@@ -83,6 +82,8 @@ def verify(path):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('out',type=Path)
-    parser.add_argument('--verify',action='store_true');args=parser.parse_args()
-    report=verify(args.out)if args.verify else freeze(args.out)
+    parser.add_argument('--verify',action='store_true')
+    parser.add_argument('--include-pdk',action='store_true',help='add legacy physical dependencies; functional freezing needs no PDK or Yosys')
+    args=parser.parse_args()
+    report=verify(args.out)if args.verify else freeze(args.out,args.include_pdk)
     print(json.dumps(dict(cohort_sha256=report['cohort_sha256'],files=len(report['source_manifest']),verified=True)))

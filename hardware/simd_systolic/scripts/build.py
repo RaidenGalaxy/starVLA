@@ -5,9 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.hardware_contract import hardware_contract
-from simd_eval.architecture import ARCH, require_f2, validate_dram
+from simd_eval.architecture import ARCH, require_f2, validate_dram, validate_generated_contract
+from simd_eval.technology import macro_sources
 
-def elaborate(kind,stages,rows,cols,dest,sram_latency=1):
+def elaborate(kind,stages,rows,cols,dest,sram_latency=1,streaming=False):
     require_f2(stages)
     # Zinc's class directory is shared across profiles. Serialize elaboration,
     # then release the lock while independent C++/physical builds proceed.
@@ -16,12 +17,13 @@ def elaborate(kind,stages,rows,cols,dest,sram_latency=1):
         fcntl.flock(guard,fcntl.LOCK_EX)
         dest.mkdir(parents=True,exist_ok=True)
         for p in dest.glob('*.sv'):p.unlink()
-        subprocess.run(['sbt','-J-Xmx8G','-batch',f'runMain simd.Generate {kind} {stages} {rows} {cols} {dest} {sram_latency}'],cwd=ROOT,check=True)
+        mode=' streaming'if streaming else''
+        subprocess.run(['sbt','-J-Xmx8G','-batch',f'runMain simd.Generate {kind} {stages} {rows} {cols} {dest} {sram_latency}{mode}'],cwd=ROOT,check=True)
 
 def sources():
     return [ROOT/'vendor/fpnew_pkg.sv',ROOT/'rtl/lzc.sv',
         *(ROOT/'vendor'/n for n in ['fpnew_classifier.sv','fpnew_rounding.sv','fpnew_fma.sv','fpnew_cast_multi.sv']),
-        ROOT/'rtl/SimdFpF2.sv',ROOT/'rtl/SimdFpF2Core.sv',ROOT/'rtl/Asap7SramMacro.sv',ROOT/'rtl/SramBank.sv',ROOT/'rtl/AsyncFifo.sv',ROOT/'rtl/PrefixAdd.sv',ROOT/'rtl/PopulationCount.sv',ROOT/'rtl/ControlReplicas.sv',ROOT/'rtl/OperandReplicas.sv',ROOT/'rtl/SimdNarrow32.sv',ROOT/'rtl/OutputConvert.sv']
+        ROOT/'rtl/SimdFpF2.sv',ROOT/'rtl/SimdFpF2Core.sv',*macro_sources(ARCH['process']),ROOT/'rtl/SramBank.sv',ROOT/'rtl/AsyncFifo.sv',ROOT/'rtl/PrefixAdd.sv',ROOT/'rtl/PopulationCount.sv',ROOT/'rtl/ControlReplicas.sv',ROOT/'rtl/OperandReplicas.sv',ROOT/'rtl/SimdNarrow32.sv',ROOT/'rtl/OutputConvert.sv']
 
 def rtl_digest(paths,headers=None):
     h=hashlib.sha256()
@@ -31,8 +33,30 @@ def rtl_digest(paths,headers=None):
         h.update(p.name.encode()+b'\0'+p.read_bytes())
     return h.hexdigest()
 
-def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None,wave_trace=False):
+
+def verified_snapshot_paths(folder,identity):
+    """Authenticate old checkpoints whose digest schema was not recorded."""
+    for name,expected in identity.get('source_files',{}).items():
+        path=folder/name
+        if not path.is_file()or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+            raise RuntimeError('physical RTL snapshot source changed: '+name)
+    source=folder/'inputs';sv=sorted(source.glob('*.sv'));all_rtl=sorted([*sv,*source.glob('*.v')])
+    declared=identity.get('rtl_digest_schema')
+    if declared not in(None,1,2):raise RuntimeError('unsupported physical RTL digest schema')
+    candidates=[all_rtl,sv]if declared is None else[all_rtl if declared==2 else sv]
+    for paths in candidates:
+        if rtl_digest(paths,source/'common_cells')==identity['rtl_sha256']:return paths
+    raise RuntimeError('physical RTL snapshot changed')
+
+def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None,wave_trace=False,simulator=None,pe_timeline=False):
     require_f2(stages)
+    simulator=simulator or ('vcs'if ARCH['process']=='tsmc7'else'verilator')
+    if pe_timeline and kind not in ('pe','gemm'):
+        raise ValueError('PE timeline observation requires the PE or GEMM harness')
+    wave_trace=wave_trace or pe_timeline
+    if simulator not in('vcs','verilator'):raise ValueError('unsupported simulator')
+    if simulator=='vcs'and(coverage or wave_trace or sim_threads!=1):
+        raise ValueError('VCS transaction bridge requires one host driver; use native VCS coverage/trace separately')
     validate_dram(ROOT/'configs/ddr4.ini')
     frozen=None
     if cohort:
@@ -57,34 +81,41 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     if label:suffix+='_'+label
     if coverage:suffix+='_coverage'
     if wave_trace:
-        if kind!='gemm':raise ValueError('wave tracing currently supports the GEMM harness')
-        suffix+='_vcd'
+        if kind not in ('gemm','pe'):raise ValueError('wave tracing requires the PE or GEMM harness')
+        suffix+='_pe_vcd' if pe_timeline else '_vcd'
     if sim_threads!=1:suffix+=f'_mt{sim_threads}'
+    if simulator=='vcs':suffix+='_vcs'
     dest=ROOT/f'.build/{"qualified_"if identity else""}{kind}_{stages}_{rows}x{cols}{suffix}'
     dest.mkdir(parents=True,exist_ok=True)
     guard=(dest/'.lock').open('w');fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
     incomplete=dest/'.incomplete';incomplete.write_text('build has not completed\n')
     if not identity:elaborate(kind,stages,rows,cols,dest,sram_latency)
     top={'gemm':'GemmSystem','write_dma':'WriteDma','dma':'ReadDma','alu':'SimdAlu','pe':'SimdPE','array':'SystolicArray','system':'TileSystem'}[kind]
-    snapshot=dest/'inputs';snapshot.mkdir(exist_ok=True)
+    snapshot=dest/'inputs'
+    if snapshot.exists():shutil.rmtree(snapshot)
+    snapshot.mkdir()
     inputs=[]
     if identity:
-        original=physical_snapshot/'inputs';paths=sorted(original.glob('*.sv'))
+        original=physical_snapshot/'inputs';paths=verified_snapshot_paths(physical_snapshot,identity)
         digest=rtl_digest(paths,original/'common_cells')
         if digest!=identity['rtl_sha256']:raise RuntimeError('physical RTL snapshot changed')
         shutil.copy2(physical_snapshot/'generated/capabilities.json',dest/'capabilities.json')
         headers=original/'common_cells'
     else:
         paths=sources()+sorted(dest.glob('*.sv'));digest=rtl_digest(paths);headers=ROOT/'vendor/common_cells'
+    # A physical snapshot is enumerated by filename. SystemVerilog packages
+    # must still precede importing modules in VCS and other ordered frontends.
+    paths=sorted(paths,key=lambda p:(p.name!='fpnew_pkg.sv',paths.index(p)))
     for p in paths:
         target=snapshot/p.name;target.write_bytes(p.read_bytes());inputs.append(target)
     shutil.copytree(headers,snapshot/'common_cells',dirs_exist_ok=True)
     manifest={p.name:hashlib.sha256(p.read_bytes()).hexdigest()for p in inputs}
     (dest/'rtl_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    cap=json.loads((dest/'capabilities.json').read_text());cap['rtl_sha256']=digest
+    cap=json.loads((dest/'capabilities.json').read_text());validate_generated_contract(cap);cap['rtl_sha256']=digest
+    cap['simulator_backend']=simulator
     cap.update(ARCH)
     cap['sram_macro_used']=kind in ('system','gemm')
-    cap['storage_implementation']='asap7_sram_macro' if cap['sram_macro_used'] else 'registers'
+    cap['storage_implementation']=ARCH['process']+'_sram_macro' if cap['sram_macro_used'] else 'registers'
     cap['sram_physical_certified']=False
     cap['dram_config_sha256']=hashlib.sha256((ROOT/'configs/ddr4.ini').read_bytes()).hexdigest()
     cap['dependency_lock_sha256']=hashlib.sha256((ROOT/'dependencies.lock.json').read_bytes()).hexdigest()
@@ -95,6 +126,7 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
         if any(emitted[k]!=expected[k]for k in emitted):raise ValueError('generated RTL arithmetic capability differs from software contract')
     cap['code_coverage_instrumented']=coverage
     cap['wave_trace_instrumented']=wave_trace
+    cap['pe_timeline_instrumented']=pe_timeline
     if wave_trace:cap['wave_trace_sampling']='pre-edge at time_ps*1000 fs; post-edge at time_ps*1000+1 fs'
     cap['code_coverage_types']=['line','expression','toggle']if coverage else[]
     cap['code_coverage_max_width']=512 if coverage else None
@@ -132,6 +164,11 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
         (dest/'ports.hpp').write_text(header)
     if kind in('array','system','gemm'):
         header=dest/'ports.hpp';header.write_text(f'#define SIMULATION_THREADS {sim_threads}\n'+header.read_text())
+    if wave_trace:
+        trace_depth=5 if pe_timeline and kind=='gemm' else 4
+        header=dest/'ports.hpp'
+        with header.open('a') as output:
+            output.write(f'#define SIMD_WAVE_DEPTH {trace_depth}\n#define SIMD_CORE_PERIOD_PS {cap["core_period_ps"]}\n')
     if main.exists():
         bench=dest/'testbench';bench.mkdir(exist_ok=True)
         bench_inputs=[main,*sorted((ROOT/'sim').glob('*.hpp'))]
@@ -165,9 +202,10 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
              # invalidates ccache for unchanged arithmetic across iterations.
              '-CFLAGS','-O2 -std=c++17','-o',str(dest/'sim'),
              *map(str,inputs),str(bench/main.name)]
+        if ARCH['process']=='tsmc7':cmd+=['+define+TSMC_CM_UNIT_DELAY','--no-timing']
         cap['verilation_mode']='hierarchical'if hierarchical else'flat'
         if coverage:cmd+=['--coverage-line','--coverage-expr','--coverage-toggle','--coverage-underscore','--coverage-max-width','512']
-        if wave_trace:cmd+=['--trace-vcd','--trace-depth','4','--trace-underscore','--trace-max-array','1','--trace-max-width','512']
+        if wave_trace:cmd+=['--trace-vcd','--trace-depth',str(trace_depth),'--trace-underscore','--trace-max-array','1','--trace-max-width','512']
         if hierarchical:cmd+=['--hierarchical',str(control)]
         if sim_threads!=1:cmd+=['--threads',str(sim_threads),'--hierarchical-threads',str(sim_threads),'--stats']
         if kind in ('system','gemm'):
@@ -180,7 +218,11 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
             cap['dram_library_sha256']=hashlib.sha256((libraries/'libdramsim3.so').read_bytes()).hexdigest()
             cap['dma_backend']='rtl'
             cmd+=['-LDFLAGS',f'-L{libraries} -Wl,-rpath,{libraries} -ldramsim3']
-        subprocess.run(cmd,cwd=ROOT,check=True)
+        if simulator=='vcs':
+            from vcs_backend import build as vcs_build
+            cap['simulator_artifacts_sha256']=vcs_build(dest,top,inputs,bench,bench/main.name,
+                libraries=dest/'libraries'if kind in('system','gemm')else None)
+        else:subprocess.run(cmd,cwd=ROOT,check=True)
     else:
         subprocess.run(['verilator','--lint-only','--assert','-Wno-fatal','--top-module',top,
                         '-I'+str(snapshot),*map(str,inputs)],cwd=ROOT,check=True)
@@ -198,6 +240,8 @@ if __name__=='__main__':
     p.add_argument('--physical-snapshot',type=Path);p.add_argument('--sram-latency',type=int,default=1)
     p.add_argument('--coverage',action='store_true',help='independent line/expression/toggle coverage build; SIMD_CODE_COVERAGE selects each output file')
     p.add_argument('--cohort',type=Path,help='refuse source changes before or during this build')
-    p.add_argument('--wave-trace',action='store_true',help='GEMM VCD observation build; SIMD_VCD selects the optional waveform output')
+    p.add_argument('--wave-trace',action='store_true',help='PE/GEMM VCD observation build; SIMD_VCD selects the optional waveform output')
+    p.add_argument('--pe-timeline',action='store_true',help='trace PE pipeline signals in the PE or GEMM harness')
+    p.add_argument('--simulator',choices=['vcs','verilator'],help='N7 defaults to VCS; historical baseline defaults to Verilator')
     p.add_argument('--label',help='retain an independent simulator snapshot for long evaluations');a=p.parse_args()
-    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort,a.wave_trace))
+    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort,a.wave_trace,a.simulator,a.pe_timeline))

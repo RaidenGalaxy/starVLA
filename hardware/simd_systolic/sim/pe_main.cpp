@@ -12,6 +12,11 @@
 #include <array>
 #include <deque>
 #include <algorithm>
+#if VM_TRACE
+#include <cstdlib>
+#include <memory>
+#include "verilated_vcd_c.h"
+#endif
 #ifndef SEED_LATENCY
 #define SEED_LATENCY 1
 #endif
@@ -56,8 +61,31 @@ int main(int argc,char**argv){
    if(stateStress&&FIXED_STATE_COMMIT&&!q.hasExpected)throw std::runtime_error("fixed commit state check needs independent expected values");
    requests.push_back(q);
   }
+#if VM_TRACE
+  Verilated::traceEverOn(true);
+#endif
   VSimdPE d;SimdCoverageSave coverage;d.clock=0;d.reset=1;d.io_seed_valid=0;d.io_in_valid=0;d.io_out_ready=0;d.io_readCtx=0;d.io_readEnable=0;
-  for(unsigned i=0;i<4;++i){d.clock=0;d.eval();d.clock=1;d.eval();}d.reset=0;
+#if VM_TRACE
+  std::unique_ptr<VerilatedVcdC> waveform;
+  uint64_t edgeIndex=0;
+  if(const auto* path=std::getenv("SIMD_VCD")){
+   d.eval(); // Instantiate hierarchical models before registering their traces.
+   waveform=std::make_unique<VerilatedVcdC>();
+   d.trace(waveform.get(),SIMD_WAVE_DEPTH);
+   waveform->set_time_unit("1fs");waveform->set_time_resolution("1fs");waveform->open(path);
+  }
+#endif
+  auto risingEdge=[&](){
+#if VM_TRACE
+   const uint64_t time=1000ULL*SIMD_CORE_PERIOD_PS*edgeIndex++;
+   if(waveform)waveform->dump(time);
+#endif
+   d.clock=1;d.eval();
+#if VM_TRACE
+   if(waveform)waveform->dump(time+1);
+#endif
+  };
+  for(unsigned i=0;i<4;++i){d.clock=0;d.eval();risingEdge();}d.reset=0;
   if(resetStress){
    if(REGISTERED_CONTEXT_ADMISSION&&PE_RESPONSE_CREDITS<2)
     throw std::runtime_error("admission reset stress requires a registered HF PE");
@@ -73,7 +101,7 @@ int main(int argc,char**argv){
      d.io_in_bits_mask=1;d.io_in_bits_clear=1;d.io_in_bits_ctx=phase==0?accepted%16:0;
      d.io_in_bits_tag=accepted;d.eval();
      if(d.io_in_valid&&d.io_in_ready)++accepted;
-     d.clock=1;d.eval();
+     risingEdge();
     }
     d.clock=0;d.io_in_valid=0;d.eval();
     if(accepted!=target)throw std::runtime_error("PE reset stress failed to populate in-flight work");
@@ -82,12 +110,12 @@ int main(int argc,char**argv){
     if(phase==1&&(!d.io_pending||d.io_out_valid))
      throw std::runtime_error("PE reset stress did not hold an uncommitted dependency");
     d.reset=1;
-    for(unsigned cycle=0;cycle<4;++cycle){d.clock=0;d.eval();d.clock=1;d.eval();}
+    for(unsigned cycle=0;cycle<4;++cycle){d.clock=0;d.eval();risingEdge();}
     d.reset=0;
     for(unsigned cycle=0;cycle<32+STATE_COMMIT_LATENCY;++cycle){
      d.clock=0;d.io_out_ready=1;d.io_readEnable=1;d.io_readCtx=cycle%16;d.eval();
      if(d.io_pending||d.io_out_valid)throw std::runtime_error("PE reset leaked pre-reset work");
-     d.clock=1;d.eval();d.clock=0;d.eval();
+     risingEdge();d.clock=0;d.eval();
      if(cycle>=READ_LATENCY&&(wideHex(d.io_readData)!=std::string(128,'0')||d.io_readFlags))
       throw std::runtime_error("PE reset did not clear observable context state");
     }
@@ -130,7 +158,7 @@ int main(int argc,char**argv){
    if(!seedQueue.empty()&&seedQueue.front().due==observations){auto item=seedQueue.front();seedQueue.pop_front();
     state[item.ctx]=item.data;stateFlags[item.ctx]=item.flags;}
    if(d.io_readEnable){address=d.io_readCtx;addressValid=true;}else ++disabledReads;
-   d.clock=1;d.eval();d.clock=0;d.eval();
+   risingEdge();d.clock=0;d.eval();
    if(READ_LATENCY==0){expected=state[d.io_readCtx];expectedFlags=stateFlags[d.io_readCtx];}
    if(wideHex(d.io_readData)!=expected||d.io_readFlags!=expectedFlags)
     throw std::runtime_error("live PE state observation differs at clock "+std::to_string(observations));
@@ -205,18 +233,22 @@ int main(int argc,char**argv){
      commitQueue.push_back({due,x.ctx,x.expectedFlags,x.expected});
     }
     ++sent;}
-   if(stateStress)monitoredEdge();else{d.clock=1;d.eval();}
+   if(stateStress)monitoredEdge();else risingEdge();
    if(seedWait)--seedWait;
   }
   d.clock=0;d.io_in_valid=0;d.io_out_ready=1;d.eval();
   if(d.io_pending)throw std::runtime_error("PE pending state did not drain");
   if(stateStress&&(!commitQueue.empty()||!clearQueue.empty()))throw std::runtime_error("predicted PE commits did not drain");
   for(unsigned ctx=0;ctx<16;++ctx){d.io_readCtx=ctx;d.io_readEnable=1;
-   for(unsigned i=0;i<READ_LATENCY;++i){d.clock=0;d.eval();d.clock=1;d.eval();d.clock=0;d.eval();}
+   for(unsigned i=0;i<READ_LATENCY;++i){d.clock=0;d.eval();risingEdge();d.clock=0;d.eval();}
    d.io_readEnable=0;d.eval();
    std::cout<<"P "<<ctx<<' '<<wideHex(d.io_readData)<<' '<<unsigned(d.io_readFlags)<<'\n';}
   if(stateStress)std::cout<<"Q "<<observations<<' '<<seeds<<' '<<commits<<' '<<disabledReads<<'\n';
   if(stateStress&&REGISTERED_CONTEXT_ADMISSION)std::cout<<"A "<<queuedAdmissions<<' '<<maxAdmissionWait<<'\n';
-  simdWriteCoverage();d.final();return 0;
+  simdWriteCoverage();d.final();
+#if VM_TRACE
+  if(waveform)waveform->close();
+#endif
+  return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

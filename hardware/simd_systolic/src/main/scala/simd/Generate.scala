@@ -11,12 +11,14 @@ object Generate extends App {
   val cols=args.lift(3).map(_.toInt).getOrElse(rows)
   val out=args.lift(4).getOrElse(s".build/${kind}_${stages}_${rows}x$cols")
   val sramLatency=args.lift(5).map(_.toInt).getOrElse(Architecture.sramReadLatency)
+  val streamingPe=args.lift(6).exists(_=="streaming")
+  require(!streamingPe || kind=="pe","streaming component generation is PE-only")
   val cfg=Config(stages,rows,cols,hop=if(stages==2)1 else 2,sramReadLatency=sramLatency)
   val gen=()=>kind match {
     case "write_dma" => new WriteDma
     case "dma" => new ReadDma
     case "alu" => new SimdAlu(cfg)
-    case "pe" => new SimdPE(cfg)
+    case "pe" => new SimdPE(cfg,streaming=streamingPe)
     case "array" => new SystolicArray(cfg)
     case "system" => new TileSystem(cfg)
     case "gemm" => new GemmSystem(cfg)
@@ -38,12 +40,13 @@ object Generate extends App {
     s"""{"format":"${formatNames(index)}","input_bits":$width,"lanes":${64/width},"accumulator_bits":$acc,"result_bits":${64/width*acc},"full_integer_product_bits":${if(index<5)(2*width).toString else"null"}}"""
   }.mkString("[",",","]")
   Files.writeString(Paths.get(out,"capabilities.json"),manifest.trim.dropRight(1)+
-    ",\"process\":\"asap7\",\"core_period_ps\":"+Architecture.number("core_period_ps")+
+    ",\"streaming_pe\":"+streamingPe+
+    ",\"process\":\""+Architecture.value("process")+"\",\"core_period_ps\":"+Architecture.number("core_period_ps")+
     ",\"memory_period_ps\":"+Architecture.number("memory_period_ps")+
     ",\"dram_period_ps\":"+Architecture.number("dram_period_ps")+
-    ",\"storage_implementation\":\"asap7_sram_macro\",\"sram_physical_certified\":false"+
+    ",\"storage_implementation\":\""+Architecture.value("process")+"_sram_macro\",\"sram_physical_certified\":false"+
     ",\"sram_macro\":\""+Architecture.value("sram_macro")+"\""+
-    ",\"architecture_sha256\":\""+java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Paths.get("configs/architecture.properties"))).map(b=>f"${b & 0xff}%02x").mkString+"\""+",\"sequencer_cycle_categories\":"+phaseNames+
+    ",\"architecture_sha256\":\""+Architecture.identity+"\""+",\"sequencer_cycle_categories\":"+phaseNames+
     ",\"gather_word_fastpath\":"+(kind=="gemm")+",\"scratchpad_access\":"+(kind=="gemm")+
     ",\"autonomous_prefetch\":"+(kind=="gemm")+
     ",\"output_epilogue\":"+(kind=="gemm")+

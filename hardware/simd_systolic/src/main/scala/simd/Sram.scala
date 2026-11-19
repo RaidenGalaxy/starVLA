@@ -2,7 +2,7 @@ package simd
 
 import chisel3._
 
-/** A physical single-port bank, composed of 1024x64 ASAP7 macro instances. */
+/** A physical single-port bank, composed of technology-selected 1024x64 macro instances. */
 class SramBank(width:Int,depth:Int) extends BlackBox(Map("WIDTH"->width,"DEPTH"->depth)) {
   require(Set(64,128).contains(width) && depth%1024==0)
   override def desiredName="SimdSramBank"

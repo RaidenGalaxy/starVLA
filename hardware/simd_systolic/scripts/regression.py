@@ -8,12 +8,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
-from simd_eval.architecture import CORE_PS, MEMORY_PS
+from simd_eval.architecture import ARCH,CORE_PS, MEMORY_PS
 
 
 def run(args):
     def call(*cmd):
         subprocess.run(list(map(str, cmd)), cwd=ROOT, check=True)
+    if ARCH['process']=='tsmc7':
+        call(sys.executable,'scripts/verify_migration.py','--jobs',args.jobs,'--simulator','vcs')
+        return
     call(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py', '-v')
     call(sys.executable,'scripts/check_sram_bank.py')
     call(sys.executable,'scripts/check_narrow.py')

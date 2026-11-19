@@ -6,12 +6,12 @@ import subprocess
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
-from runtime import validated_build
+from runtime import validated_build,default_build
 from simd_eval.reference import Format,Op,operate,to_bits
 
 
 def check(stages,build_dir=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/pe_{stages}_1x1';guard,caps=validated_build(dest)
+    dest=Path(build_dir)if build_dir else default_build('pe',stages);guard,caps=validated_build(dest)
     if caps['stages']!=stages:raise ValueError('build pipeline differs from requested check')
     trace=dest/'ii_vectors.txt';commands=[];expected={};tag=0
     for fmt in(Format.I64,Format.F64):

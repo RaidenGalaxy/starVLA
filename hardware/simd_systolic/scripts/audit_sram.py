@@ -28,6 +28,7 @@ def gds_structures(path):
 
 
 def audit(root=None):
+    if root is None and ARCH['process']=='tsmc7':return native_audit()
     root=Path(root or ROOT/'.deps/asap7_sram');macro=ARCH['sram_macro']
     files=[p for p in root.rglob('*')if p.is_file() and p.suffix!='.part']
     identities={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest()for p in files}
@@ -70,6 +71,23 @@ def audit(root=None):
         tools={name:shutil.which(name)for name in ('ngspice','calibre','klayout')},
         capacity_bytes=ARCH['sram_capacity_bytes'],instances=ARCH['sram_macro_count'],
         memory_period_ps=ARCH['memory_period_ps'])
+
+
+def native_audit():
+    from simd_eval.technology import local_manifest,authenticate
+    manifest=local_manifest();sram=manifest['sram'];views={}
+    for name,item in sram['views'].items():
+        path=authenticate(item);views[name]=dict(path=str(path),sha256=item['sha256'])
+    corners={}
+    for name,items in sram['corners'].items():
+        path=authenticate(items['liberty']);corners[name]=str(path)
+    structures,layers=gds_structures(Path(views['gdsii']['path']))
+    if sram['native']not in structures:raise ValueError('Native SRAM GDS structure is missing')
+    return dict(macro=sram['native'],architecture_sha256=ARCH['architecture_sha256'],
+        vendor_collateral_ready=True,physical_certified=False,functional_model_only=False,
+        gaps=['Block routing, equivalence, extracted timing and SDF verification are separate acceptance gates'],
+        corner_libraries=corners,views_sha256=views,gds_structures=structures,gds_layers=layers,
+        capacity_bytes=131072,instances=16,memory_period_ps=2000)
 
 
 def identities_without_evidence(identities):

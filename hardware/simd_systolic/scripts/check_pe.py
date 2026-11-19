@@ -4,7 +4,7 @@ import argparse,json,random,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.reference import Format,Op,WIDTHS,ENCODINGS,operate,pack,to_bits
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 
 def make_vectors():
@@ -43,10 +43,12 @@ def verify_output(stdout,expected,acc,sticky,minimum):
             if tag in seen:raise AssertionError('duplicate PE response tag')
             actual=(int(value,16),int(flags),int(overflow))
             if actual!=expected[tag]:raise AssertionError((tag,actual,expected[tag]))
-            if int(end)-int(start)<minimum:raise AssertionError('PE result committed before its pipeline latency')
+            if int(start)<0 or int(end)-int(start)<minimum:raise AssertionError('PE result committed before its pipeline latency')
             seen.add(tag)
         if line.startswith('P '):
-            _,ctx,value,flags=line.split();states[int(ctx)]=(int(value,16),int(flags))
+            _,ctx,value,flags=line.split();ctx=int(ctx)
+            if ctx in states:raise AssertionError('duplicate PE state response')
+            states[ctx]=(int(value,16),int(flags))
     assert len(seen)==len(expected)
     assert states=={ctx:(acc[ctx],sticky[ctx])for ctx in range(16)}
     return len(seen)
@@ -65,7 +67,7 @@ def dependent_response_overlap(stdout,commands):
 
 
 def check(stages,build_dir=None):
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/pe_{stages}_1x1';guard,caps=validated_build(dest)
+    dest=Path(build_dir)if build_dir else default_build('pe',stages);guard,caps=validated_build(dest)
     if caps['stages']!=stages:raise ValueError('build pipeline depth differs from requested check')
     commands,expected,acc,sticky=make_vectors()
     trace=dest/'pe_vectors.txt';trace.write_text(''.join(commands))

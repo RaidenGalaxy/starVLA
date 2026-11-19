@@ -13,21 +13,29 @@ from simd_eval.validation import require_output_bytes
 from simd_eval.reporting import write_metrics,utilization,workload_hash,numerical_errors,dram_evidence,sequencer_cycle_evidence,dma_link_metrics,native_prefetch_evidence,epilogue_evidence
 from simd_eval.epilogue import output_configuration,finish_matrix,packed_row,read_matrix
 from simd_eval.quantization import quantize
-from runtime import validated_build
+from runtime import validated_build,default_build
 
 
-def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False,npz=None,format='BF16',mode='symmetric',group_log2=5,build_dir=None,timeout=None,dram_config=None,memory_ps=MEMORY_PS,reference_backend='rational',prefetch=True,output_format=None,output_scale='1',output_zero_point=0):
+K_BOUNDARY_CASES={f'{fmt.name}-{k}':(fmt,1,1,k)
+                  for fmt in (Format.I32,Format.I64)for k in (65535,65536)}
+
+
+def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False,npz=None,format='BF16',mode='symmetric',group_log2=5,build_dir=None,timeout=None,dram_config=None,memory_ps=MEMORY_PS,reference_backend='rational',prefetch=True,output_format=None,output_scale='1',output_zero_point=0,k_boundary=False,k_boundary_case=None):
+    if k_boundary_case is not None:
+        if k_boundary_case not in K_BOUNDARY_CASES:raise ValueError('unknown K boundary case')
+        k_boundary=True
+    if k_boundary and(smoke or npz):raise ValueError('--k-boundary cannot be combined with --smoke or --npz')
     if dram_config and not dram:raise ValueError('--dram-config requires --dram')
     if min(core_ps,memory_ps)<=0 or core_ps%2 or memory_ps%2:raise ValueError('clock periods must be positive even picoseconds')
     if reference_backend not in('rational','cpu')or(reference_backend=='cpu'and not npz):
         raise ValueError('CPU reference requires an FP16/BF16 NPZ workload')
     reference_evidence=dict(reference_backend='exact_rational');reference_seconds=0.0
     config_path=Path(dram_config).resolve()if dram_config else ROOT/'configs/ddr4.ini'
-    dest=Path(build_dir)if build_dir else ROOT/f'.build/gemm_{stages}_{rows}x{cols}';guard,caps=validated_build(dest)
+    dest=Path(build_dir)if build_dir else default_build('gemm',stages,rows,cols);guard,caps=validated_build(dest)
     output=output_configuration(caps,output_format,output_scale,output_zero_point)
     if output and not npz:raise ValueError('workload output options require --npz; use check_epilogue.py for the full conversion regression')
     if(caps['target'],caps['stages'],caps['rows'],caps['cols'])!=('gemm',stages,rows,cols):raise ValueError('build scope differs from descriptor check')
-    out=Path(out)if out else ROOT/f'artifacts/descriptor_{stages}_{rows}x{cols}_{"dram"if dram else"ideal"}{"_smoke"if smoke else""}'
+    out=Path(out)if out else ROOT/f'artifacts/descriptor_{stages}_{rows}x{cols}_{"dram"if dram else"ideal"}{"_smoke"if smoke else"_k_boundary"if k_boundary else""}'
     out.mkdir(parents=True,exist_ok=True)
     rng=random.Random(1701);commands=[];expected={};jobs={};total_macs=0
     if caps.get('autonomous_prefetch'):commands.append(f'V {int(prefetch)}\n')
@@ -42,6 +50,9 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
     if dequant_indices:cases += [(Format.F16,3,19,17),(Format.BF16,3,19,17)]
     chain_begin=len(cases)
     cases += [(Format.F32,3,3,3),(Format.F32,3,3,3)]
+    if k_boundary:
+        cases=[K_BOUNDARY_CASES[k_boundary_case]]if k_boundary_case else list(K_BOUNDARY_CASES.values())
+        initial_indices=set();mixed_index=-1;dequant_indices=set();chain_begin=-2
     original=None;framework_reference=None
     if npz:
         import numpy as np
@@ -115,8 +126,9 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
         reference,output_flags,output_clips=finish_matrix(reference,fmt,output)
         output_width=WIDTHS[Format[output_format]]if output else aw
         reference_seconds+=time.perf_counter()-began
-        addr_a=0x10000000+index*0x100000;addr_b=0x30000000+index*0x100000
-        addr_c=0x80000000+index*0x100000+(index%64)
+        address_slot=0x800000 if k_boundary else 0x100000
+        addr_a=0x10000000+index*address_slot;addr_b=0x30000000+index*address_slot
+        addr_c=0x80000000+index*address_slot+(index%64)
         astride=((k*width+63)//64)*8+8;bstride=((n*weight_width+63)//64)*8+16
         cstride=(n*output_width+7)//8+13
         if index==chain_begin:addr_c-=index%64;cstride=((n*ab+7)//8)*8
@@ -168,12 +180,19 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
     written={};done={};summary=None;macs=0;compute=0;onchip=None;accepted_start=None
     for line in stdout.splitlines():
         if line.startswith('W '):
-            _,address,value=line.split();written[int(address)]=int(value)
+            _,address,value=line.split();address=int(address);value=int(value)
+            if address in written:raise AssertionError('duplicate output byte observation')
+            if not 0<=value<=255:raise AssertionError('invalid output byte value')
+            written[address]=value
         if line.startswith('D '):
             fields=list(map(int,line.split()[1:]))
             if len(fields)not in(8,11,13)or(caps.get('utilization_counters')and len(fields)<11):
                 raise AssertionError('missing descriptor utilization counters')
-            tag,flags,cycles,count,overflow,memory_cycles,reads,ps=fields[:8];done[tag]=True
+            tag,flags,cycles,count,overflow,memory_cycles,reads,ps=fields[:8]
+            if tag not in jobs:raise AssertionError('unexpected descriptor completion tag')
+            if tag in done:raise AssertionError('duplicate descriptor completion')
+            if min(cycles,count,overflow,memory_cycles,reads,ps)<0:raise AssertionError('negative descriptor counter')
+            done[tag]=True
             if flags!=jobs[tag]['flags']:raise AssertionError(f'flags {tag}: {flags} != {jobs[tag]["flags"]}')
             if count!=jobs[tag]['m']*jobs[tag]['n']*jobs[tag]['k']:raise AssertionError('hardware MAC count')
             if overflow:raise AssertionError('unexpected overflow')
@@ -185,8 +204,12 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
                     raise AssertionError('incorrect hardware dequantization operation count')
                 jobs[tag].update(dequant_operations=fields[11],dequant_memory_cycles=fields[12])
             compute+=cycles;macs+=count
-        if line.startswith('S '):summary=list(map(int,line.split()[1:]))
-        if line.startswith('H '):onchip=list(map(int,line.split()[1:]))
+        if line.startswith('S '):
+            if summary is not None:raise AssertionError('duplicate simulation summary')
+            summary=list(map(int,line.split()[1:]))
+        if line.startswith('H '):
+            if onchip is not None:raise AssertionError('duplicate SRAM counter summary')
+            onchip=list(map(int,line.split()[1:]))
         if line.startswith('T '):
             if accepted_start is not None:raise AssertionError('duplicate first-command timestamp')
             _,first_tag,accepted_start=line.split();accepted_start=int(accepted_start)
@@ -197,8 +220,8 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
     if accepted_start is not None and start!=accepted_start:raise AssertionError('end-to-end timer did not start at descriptor handshake')
     if sum(j['read_bursts']for j in jobs.values())!=read_requests or write_bytes!=len(expected):raise AssertionError('memory accounting')
     metrics=dict(passed=True,execution_path='autonomous_rtl_row_major_gemm',input_schedule='descriptor_sequential_gather',stages=stages,rows=rows,cols=cols,
-        test_scope='workload'if original else'smoke'if smoke else'full',sram_read_latency=caps.get('sram_read_latency',1),
-        dependent_descriptors=not bool(original),
+        test_scope='k_boundary'if k_boundary else'workload'if original else'smoke'if smoke else'full',sram_read_latency=caps.get('sram_read_latency',1),
+        dependent_descriptors=not bool(original or k_boundary),
         initial_c_dma=bool(caps.get('gemm_initial_c_dma')),
         native_w4a8=True,
         w4a16_dequant=bool(caps.get('w4a16_dequant')),
@@ -274,5 +297,7 @@ if __name__=='__main__':
     p.add_argument('--npz');p.add_argument('--format',choices=['F16','BF16'],default='BF16');p.add_argument('--mode',choices=['symmetric','W4A16'],default='symmetric');p.add_argument('--group-log2',type=int,default=5);p.add_argument('--build-dir')
     p.add_argument('--output-format',choices=[fmt.name for fmt in Format]);p.add_argument('--output-scale',default='1',help='multiply by this FP32 scale before output RNE conversion')
     p.add_argument('--output-zero-point',type=int,default=0)
+    p.add_argument('--k-boundary',action='store_true',help='run I32/I64 full GEMM at K=65535 and K=65536')
+    p.add_argument('--k-boundary-case',choices=K_BOUNDARY_CASES,help='run one independent K-boundary descriptor')
     p.add_argument('--timeout',type=int,help='host runtime limit in seconds; default scales with PE count');p.add_argument('--dram-config');a=p.parse_args()
-    check(a.stages,a.rows,a.cols if a.cols is not None else a.rows,a.dram,a.out,a.core_ps,a.smoke,a.npz,a.format,a.mode,a.group_log2,a.build_dir,a.timeout,a.dram_config,a.memory_ps,a.reference_backend,a.prefetch,a.output_format,a.output_scale,a.output_zero_point)
+    check(a.stages,a.rows,a.cols if a.cols is not None else a.rows,a.dram,a.out,a.core_ps,a.smoke,a.npz,a.format,a.mode,a.group_log2,a.build_dir,a.timeout,a.dram_config,a.memory_ps,a.reference_backend,a.prefetch,a.output_format,a.output_scale,a.output_zero_point,a.k_boundary,a.k_boundary_case)
