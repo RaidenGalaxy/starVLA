@@ -37,7 +37,8 @@ class NativeMigrationTests(unittest.TestCase):
             for name in('fpnew_fma.sv','fpnew_rounding.sv'):
                 (root/'vendor'/name).write_bytes((ROOT/'vendor'/name).read_bytes())
             with patch.object(generate_fp2,'ROOT',root):generate_fp2.generate()
-            self.assertEqual((root/'rtl/SimdFpF2Core.sv').read_bytes(),(ROOT/'rtl/SimdFpF2Core.sv').read_bytes())
+            for name in ('SimdFpF2Core.sv','SimdSharedFp32.sv'):
+                self.assertEqual((root/'rtl'/name).read_bytes(),(ROOT/'rtl'/name).read_bytes())
 
     def test_source_cohort_excludes_mutable_build_products(self):
         with tempfile.TemporaryDirectory()as directory:

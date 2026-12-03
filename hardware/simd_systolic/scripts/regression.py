@@ -66,7 +66,7 @@ def run(args):
         call(sys.executable,'scripts/check_system_cdc.py','--build-dir',ROOT/f'.build/gemm_{stages}_2x2')
         call(sys.executable,'scripts/check_scratch.py','--full','--build-dir',ROOT/f'.build/gemm_{stages}_2x2',
              '--out',ROOT/f'artifacts/scratch_regression_{stages}')
-        for fmt in ('I4', 'BF16', 'F64'):
+        for fmt in ('I4', 'BF16', 'F32'):
             call(sys.executable, 'scripts/run_gemm.py', '--format', fmt, '--stages', stages,
                  '--core-ps', CORE_PS, '--memory-ps', MEMORY_PS, '--dram')
         for fmt in ('I4', 'I8', 'F4', 'F8'):

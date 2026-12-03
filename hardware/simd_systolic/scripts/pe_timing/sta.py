@@ -13,16 +13,63 @@ def qualify(snapshot, array_inputs):
     identity = json.loads((snapshot / 'build_identity.json').read_text())
     if identity['scope'] != 'pe' or not identity.get('streaming_pe'):
         raise ValueError('A synthesized streaming PE is required')
-    for name in ('SimdPE.sv', 'SimdAlu.sv', 'SimdFpF2.sv', 'SimdFpF2Core.sv'):
+    sources=['SimdPE.sv', 'SimdAlu.sv', 'SimdFpF2.sv', 'SimdFpF2Core.sv']
+    if (snapshot/'inputs/SharedArithmetic.sv').is_file():
+        sources.extend(['SharedArithmetic.sv','SimdSharedFp32.sv'])
+    for name in sources:
         if digest(snapshot / 'inputs' / name) != digest(array_inputs / name):
             raise ValueError(f'Streaming PE differs from the array RTL: {name}')
     return identity
 
 
-def run_corner(snapshot, directory, corner, library, period_ps=1000):
+def stage_report_tcl(directory, endpoints, startpoints):
+    grouped_timing = ''
+    for name, pins in (endpoints or {}).items():
+        pin_list = ' '.join(q(pin) for pin in pins)
+        selector = 'get_pins' if '/' in pins[0] else 'get_ports'
+        cell_names = (startpoints or {}).get(name, [])
+        from_cells = ''
+        if cell_names:
+            cell_list = ' '.join(q(cell) for cell in cell_names)
+            grouped_timing += f"""
+set startpoints [get_cells [list {cell_list}]]
+if {{[sizeof_collection $startpoints] != {len(cell_names)}}} {{error "Missing {name} startpoints"}}
+"""
+            from_cells = '-from $startpoints '
+        grouped_timing += f"""
+set endpoints [{selector} [list {pin_list}]]
+if {{[sizeof_collection $endpoints] != {len(pins)}}} {{error "Missing {name} endpoints"}}
+foreach mode {{max min}} {{
+  set worst [get_timing_paths {from_cells}-to $endpoints -delay_type $mode -max_paths 1]
+  if {{[sizeof_collection $worst] != 1}} {{error "Missing {name} timing path"}}
+  set violations [get_timing_paths {from_cells}-to $endpoints -delay_type $mode -nworst 1 -max_paths {len(pins)} -slack_lesser_than 0]
+  set tns 0.0
+  foreach_in_collection violation $violations {{
+    set tns [expr {{$tns + [get_attribute $violation slack]}}]
+  }}
+  puts "PE_STAGE {name} $mode [get_attribute $worst slack] $tns"
+}}
+redirect -file {q(directory/(name+'.rpt'))} {{
+  report_timing {from_cells}-to $endpoints -delay_type max -max_paths 10 -slack_lesser_than 1e9 -nets -input_pins -significant_digits 6
+  report_timing {from_cells}-to $endpoints -delay_type min -max_paths 10 -slack_lesser_than 1e9 -nets -input_pins -significant_digits 6
+}}
+"""
+    return grouped_timing
+
+
+def stage_slacks(log, endpoints):
+    stages = {}
+    for group, mode, wns, tns in re.findall(r'^PE_STAGE (\w+) (max|min) (\S+) (\S+)', log, re.M):
+        stages.setdefault(group, {})['setup' if mode == 'max' else 'hold'] = dict(
+            wns_ps=float(wns)*1000, tns_ps=float(tns)*1000)
+    if endpoints and (set(stages) != set(endpoints) or any(len(stage) != 2 for stage in stages.values())):
+        raise ValueError('Incomplete arithmetic stage timing')
+    return stages
+
+
+def run_corner(snapshot, directory, corner, library, period_ps=1000, endpoints=None, startpoints=None):
     netlist, constraints = snapshot / 'synth.v', snapshot / 'design.sdc'
     sdf, paths = directory / 'design.sdf', directory / 'paths.rpt'
-    clock_override = ''
     if period_ps != 1000:
         # Re-creating the clock can drop clock-related constraints. Build an
         # equivalent SDC with only its period and waveform changed.
@@ -34,13 +81,13 @@ def run_corner(snapshot, directory, corner, library, period_ps=1000):
         directory.mkdir(parents=True, exist_ok=True)
         constraints = directory / 'diagnostic.sdc'
         constraints.write_text(source)
+
     tcl = f'''
 set_app_var link_path [list * {q(library)}]
 read_verilog {q(netlist)}
 if {{![link_design SimdPE]}} {{error "Could not link streaming PE"}}
 set_units -time ns -capacitance pF
 read_sdc {q(constraints)}
-{clock_override}
 set_wire_load_model -name ZeroWireload [current_design]
 update_timing -full
 redirect -file {q(paths)} {{
@@ -54,23 +101,27 @@ foreach mode {{max min}} {{
   if {{[sizeof_collection $path] != 1}} {{error "Missing timing path"}}
   puts "PE_SLACK $mode [get_attribute $path slack]"
 }}
+{stage_report_tcl(directory, endpoints, startpoints)}
 write_sdf -significant_digits 6 {q(sdf)}
 '''
     invoke('pt_shell', tcl, directory, 'sta', [sdf, paths, directory / 'global_timing.rpt'])
-    slack = dict(re.findall(r'^PE_SLACK (max|min) (\S+)', (directory / 'sta.log').read_text(), re.M))
+    log=(directory/'sta.log').read_text()
+    slack = dict(re.findall(r'^PE_SLACK (max|min) (\S+)',log,re.M))
+    stages = stage_slacks(log, endpoints)
     return dict(corner=corner, period_ps=period_ps, setup_ps=float(slack['max'])*1000,
                 hold_ps=float(slack['min'])*1000, library_sha256=digest(library),
                 sdf_sha256=digest(sdf), netlist_sha256=digest(netlist),
                 constraints_sha256=digest(constraints), paths_sha256=digest(paths),
-                sdf=str(sdf), paths=str(paths))
+                sdf=str(sdf), paths=str(paths), **({"stages":stages} if endpoints else {}))
 
 
-def sweep(snapshot, out, jobs):
+def sweep(snapshot, out, jobs, endpoints=None, startpoints=None):
     manifest = local_manifest()
     corners = [(c['name'], authenticate(manifest['standard_cells']['corners'][c['name']]['db']))
                for c in manifest['profile']['corners']]
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        return list(pool.map(lambda c: run_corner(snapshot, out / c[0], *c), corners))
+        return list(pool.map(lambda c: run_corner(snapshot, out / c[0], *c, endpoints=endpoints,
+                                                  startpoints=startpoints), corners))
 
 
 def targeted_paths(snapshot, directory, corner, probes, by_format):

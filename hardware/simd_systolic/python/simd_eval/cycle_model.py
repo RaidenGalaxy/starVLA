@@ -4,13 +4,22 @@ This model does not read RTL counters or measured cycles. It covers the
 valid-only wave mesh and observation port, not autonomous DMA/DRAM scheduling.
 """
 
+from .architecture import pe_accept_to_commit
+
+
+def mesh_drain_cycles(caps, active_rows):
+    rows,cols=caps['rows'],caps['cols']
+    hop=caps['hop_latency']
+    wave_drain=(rows+cols-1)*hop+1
+    output_drain=((max(active_rows)+cols-1)*hop+pe_accept_to_commit(caps)+
+                  caps.get('counter_settle_cycles',2)+1) if active_rows else 0
+    return max(wave_drain,output_drain)+caps.get('array_busy_release_latency',0)
+
 
 def mesh_trace_cycles(caps,commands):
     if caps['target']!='array':raise ValueError('standalone array capabilities required')
     rows,cols=caps['rows'],caps['cols'];hop=caps['hop_latency']
     read_latency=caps['array_read_latency'];release=caps.get('array_busy_release_latency',0)
-    result_latency=caps['stages']+caps.get('pe_commit_latency',0)+caps.get('pe_state_read_latency',0)
-    settle=caps.get('counter_settle_cycles',2)
     cycle=0;busy_until=0;pending=[];reads={};markers={};drains=[]
 
     def observe(tag,when):
@@ -32,10 +41,8 @@ def mesh_trace_cycles(caps,commands):
             row_mask=int(fields[5],16)
             if row_mask>>rows:raise ValueError('row mask outside array')
             # Every B token crosses all rows, including zero-mask columns.
-            wave_drain=(rows+cols-1)*hop+1
             active=[row for row in range(rows)if row_mask&(1<<row)]
-            output_drain=((max(active)+cols-1)*hop+result_latency+settle+1)if active else 0
-            busy_until=max(busy_until,cycle+max(wave_drain,output_drain)+release)
+            busy_until=max(busy_until,cycle+mesh_drain_cycles(caps,active))
             advance(cycle+1)
         elif command=='W':advance(cycle+int(fields[1]))
         elif command=='D':

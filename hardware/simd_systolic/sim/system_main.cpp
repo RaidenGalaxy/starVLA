@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include <set>
 #include <vector>
 
 struct Beat {unsigned bank,address;std::string data;};
@@ -47,6 +48,7 @@ class Simulation {
  uint64_t overlappingLoadBytes=0,overlappingLoadEdges=0;
  bool nativeDma=true;
  std::map<uint64_t,std::string> nativeMemory;
+ std::set<unsigned> rejectedAuxiliary;
  std::map<uint64_t,std::deque<NativeBurst>> nativeWaiting;
  std::deque<NativeBurst> nativeReturned;
  NativeBurst nativeCurrent{};bool nativeActive=false;unsigned nativeBeat=0;
@@ -145,7 +147,9 @@ class Simulation {
     values[d.io_result_bits_tag]=wideHex(d.io_result_bits_data);
     lastValue=values[d.io_result_bits_tag];
     nativeLastTag=d.io_result_bits_tag;
-    if(d.io_result_bits_illegal)throw std::runtime_error("illegal RTL operation");
+    const bool illegal=rejectedAuxiliary.erase(d.io_result_bits_tag)!=0;
+    if(bool(d.io_result_bits_illegal)!=illegal)throw std::runtime_error("unexpected auxiliary result legality");
+    if(illegal)std::cout<<"E "<<d.io_result_bits_tag<<'\n';
     std::cout<<"R "<<d.io_result_bits_tag<<' '<<values[d.io_result_bits_tag]<<' '
      <<unsigned(d.io_result_bits_flags)<<' '<<now<<'\n';resultCount++;
    }
@@ -315,6 +319,7 @@ class Simulation {
  void auxiliary(unsigned fmt,unsigned op,const std::string& a,const std::string& b,
                 const std::string& acc,unsigned mask,unsigned tag,unsigned aggregate,
                 unsigned index,unsigned clear,unsigned scale,unsigned scaleAddress){
+  if(fmt==4||fmt>=10||(fmt>=5&&op>3))rejectedAuxiliary.insert(tag);
   auto begin=now;d.io_auxiliary_bits_request_fmt=fmt;d.io_auxiliary_bits_request_op=op;
   d.io_auxiliary_bits_request_a=std::stoull(resolve(a),nullptr,16);
   d.io_auxiliary_bits_request_b=std::stoull(resolve(b),nullptr,16);

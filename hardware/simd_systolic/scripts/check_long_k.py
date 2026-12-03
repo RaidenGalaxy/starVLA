@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Kmax, exact INT64 accumulation and an independent wave drain model."""
+"""Exercise Kmax, exact wide-integer accumulation and an independent wave drain model."""
 import argparse
 import json
 import subprocess
@@ -11,10 +11,11 @@ sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
 
 
-def check(stages,k,timeout=None,build_dir=None,format='I64',checkpoints=None):
+def check(stages,k,timeout=None,build_dir=None,format='I32',checkpoints=None):
     dest=Path(build_dir)if build_dir else default_build('array',stages,8,8);guard,caps=validated_build(dest)
     if(caps['target'],caps['stages'])!=('array',stages):raise ValueError('long-K check requires matching array build')
     if format not in('I32','I64'):raise ValueError('wide integer long-K format required')
+    if format not in caps['formats']:raise ValueError(f'{format} is unavailable in this compute build')
     if not 1<=k<=caps['k_max']:raise ValueError('K outside the hardware range')
     period=caps['feedback_issue_interval'];hop=caps['hop_latency']
     width=64 if format=='I64'else 32;fmt=4 if width==64 else 3
@@ -65,6 +66,6 @@ if __name__=='__main__':
     p.add_argument('--k',type=int,default=65536)
     p.add_argument('--timeout',type=int,help='host runtime limit; large K requires more time on the full array')
     p.add_argument('--build-dir')
-    p.add_argument('--format',choices=['I32','I64'],default='I64')
+    p.add_argument('--format',choices=['I32','I64'],default='I32')
     p.add_argument('--checkpoints',nargs='+',type=int)
     a=p.parse_args();check(a.stages,a.k,a.timeout,a.build_dir,a.format,a.checkpoints)

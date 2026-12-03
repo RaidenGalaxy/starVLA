@@ -25,6 +25,9 @@ A 9 1 @2:0:64 @1:0:64 0 3 4 1 0 0 0 0
 A 9 1 @2:0:64 @1:0:64 0 3 5 1 8191 1 0 0
 A 9 1 @2:0:64 @1:0:64 0 3 6 1 0 0 0 0
 A 9 1 @2:0:64 @1:0:64 0 3 7 1 8191 0 0 0
+A 10 1 0 0 0 1 9 1 0 1 1 0
+A 4 1 0 0 0 1 11 1 0 1 1 0
+A 9 1 0 0 0 3 10 1 0 0 0 0
 O 8
 '''
     trace=out/'commands.txt';trace.write_text(commands)
@@ -33,15 +36,17 @@ O 8
     if result.returncode:raise RuntimeError(result.stdout+result.stderr)
     expect={1:pack([f(3),f(4)],32),2:pack([f(-3),f(5)]+[0]*14,32),
             3:pack([f(-9),f(20)],32),4:pack([f(-18),f(40)],32),
-            5:pack([f(-9),f(20)],32),6:pack([f(-27),f(60)],32),7:pack([f(-18),f(40)],32)}
+            5:pack([f(-9),f(20)],32),6:pack([f(-27),f(60)],32),7:pack([f(-18),f(40)],32),
+            9:0,11:0,10:pack([f(-27),f(60)],32)}
     seen={}
     for line in result.stdout.splitlines():
         if line.startswith('R '):
             _,t,v,flags,ps=line.split();seen[int(t)]=int(v,16)
             if int(flags):raise AssertionError('unexpected exact-operation FP flags')
     assert seen==expect,(seen,expect)
+    assert [line for line in result.stdout.splitlines() if line.startswith("E ")]==["E 9","E 11"]
     (out/'simulation.log').write_text(result.stdout+result.stderr)
-    report={'stages':stages,'dram':dram,'sram_read_latency':caps.get('sram_read_latency',1),'operations':len(expect),'aggregate_highest_index':8191,'aggregate_bank_independence':True,'memory_period_ps':MEMORY_PS,'result_backpressure':True,'passed':True,'rtl_sha256':caps['rtl_sha256'],'simulator_sha256':caps['simulator_sha256']}
+    report={'stages':stages,'dram':dram,'sram_read_latency':caps.get('sram_read_latency',1),'operations':len(expect),'aggregate_highest_index':8191,'aggregate_bank_independence':True,'fp64_rejection_preserved_aggregate':True,'i64_rejection_preserved_aggregate':True,'memory_period_ps':MEMORY_PS,'result_backpressure':True,'passed':True,'rtl_sha256':caps['rtl_sha256'],'simulator_sha256':caps['simulator_sha256']}
     (out/'verification.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stages',type=int,default=2);p.add_argument('--dram',action='store_true');p.add_argument('--build-dir');a=p.parse_args();check(a.stages,a.dram,a.build_dir)

@@ -4,7 +4,7 @@ import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
 from runtime import validated_build
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
-from simd_eval.reference import Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,operate,pack,to_bits
+from simd_eval.reference import COMPUTE_FORMATS, Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,operate,pack,to_bits
 from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
 
 
@@ -12,13 +12,13 @@ def make_vectors(caps,pipelined_read=False):
     rows,cols=caps['rows'],caps['cols'];commands=[];expected={};events={};tag=0
     totals=[0,0,0,0] # active MAC lanes, PE completions, overflow lanes, exceptional PE operations
     cases=[]
-    for fmt in list(Format)[:5]:
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt < Format.F4):
         aw=ACC_WIDTHS[fmt]
         for negative in (False,True):
             initial=(1<<(aw-1))if negative else(1<<(aw-1))-1
             cases.append((fmt,initial,((1<<WIDTHS[fmt])-1)if negative else 1,1))
     cases.extend([(Format.F4,0x80000000,8,2),(Format.F4,0,1,1),(Format.F4,0x7f7fffff,7,7)])
-    for fmt in list(Format)[6:]:
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt > Format.F4):
         e,m=ENCODINGS[fmt];inf=((1<<e)-1)<<m
         half,two,one=to_bits(.5,fmt),to_bits(2,fmt),to_bits(1,fmt)
         cases.extend([(fmt,0,0,inf),(fmt,0,inf-1,two),(fmt,0,1,half),(fmt,0,inf|1,one)])

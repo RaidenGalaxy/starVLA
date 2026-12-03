@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'physical'),str(ROOT/'python')]
 from synopsys import require_stage, write_json
 from simd_eval.technology import authenticate, digest, local_manifest
-from pe_timing import sta, sim, structure, diagram_evidence
+from pe_timing import sta, sim, structure, diagram_evidence, shared
 from pe_timing.measure import Wave, analyze, parse_violations, verify_pin_transitions, verify_pair_report
 from pe_timing.probes import index, resolve
 
@@ -72,7 +72,7 @@ def covers_format_endpoints(path, families):
     return all(f'{fmt} S{stage} D' in sections for fmt in families for stage in (1,2))
 
 
-def package(out, cases, taps, families, groups, corners, stages, netlist_path, model):
+def package(out, cases, taps, families, groups, corners, stages, netlist_path, model, source_root):
     func = out/'waveforms_cycle'/'functional'/'wave.vcd'
     reference_wave = Wave(func,taps)
     reference = analyze(reference_wave,families,cases,1000,[],groups)
@@ -124,7 +124,7 @@ def package(out, cases, taps, families, groups, corners, stages, netlist_path, m
               'state',sum(c['state_match'] for c in report),'/',len(report),
               'timing violations',len(violations),flush=True)
     template=ROOT/'scripts/pe_timing/viewer.html'
-    diagram = diagram_evidence.snapshot(ROOT,netlist_path,model,groups)
+    diagram = diagram_evidence.snapshot(source_root,netlist_path,model,groups)
     page=template.read_text().replace('__DATA__',json.dumps(dict(runs=runs,probes=taps,groups=groups,diagram=diagram),ensure_ascii=False)
                                        .replace('<','\\u003c')).replace('__SCRIPT__',template.with_suffix('.js').read_text())
     (directory/'index.html').write_text(page)
@@ -152,6 +152,8 @@ def main():
     parser.add_argument('--array-inputs',type=Path,default=ROOT/'.build/gemm_2_8x8_timeline_stage_pe_vcd/inputs')
     parser.add_argument('--out',type=Path,default=ROOT/'artifacts/pe_synth_timing')
     parser.add_argument('--jobs',type=int,default=3)
+    parser.add_argument('--source-root',type=Path,default=ROOT,
+                        help='legacy source snapshot for the independent-path waveform viewer')
     parser.add_argument('--reuse-sta',action='store_true')
     phase = parser.add_mutually_exclusive_group()
     phase.add_argument('--render-only',action='store_true')
@@ -160,13 +162,19 @@ def main():
     snapshot,out=args.snapshot.resolve(),args.out.resolve()
     out.mkdir(parents=True,exist_ok=True)
     identity=sta.qualify(snapshot,args.array_inputs)
+    if (snapshot/'inputs/SharedArithmetic.sv').is_file():
+        if args.replay_only:
+            raise ValueError('Use the GEMM gate-level flow for shared arithmetic SDF replay')
+        print(shared.report(snapshot,out,identity,args.jobs,args.reuse_sta or args.render_only))
+        return
     netlist=snapshot/'synth.v'
     manifest=local_manifest()
     model=authenticate(manifest['standard_cells']['views']['vlg'][manifest['profile']['family']+'.v'])
     indexed = index(netlist)
     taps,families=resolve(netlist, indexed)
-    groups = structure.extract(ROOT, indexed, model, taps)
-    structure.rtl_details(ROOT, groups, indexed, families, taps)
+    source_root=args.source_root.resolve()
+    groups = structure.extract(source_root, indexed, model, taps)
+    structure.rtl_details(source_root, groups, indexed, families, taps)
     sta_output=out/'sta'
     if args.reuse_sta or args.render_only:
         corners=json.loads((sta_output/'summary.json').read_text())
@@ -201,7 +209,7 @@ def main():
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             list(pool.map(replay,stages))
     if not args.replay_only:
-        print(package(out,cases,taps,families,groups,corners,stages,netlist,model))
+        print(package(out,cases,taps,families,groups,corners,stages,netlist,model,source_root))
 
 
 if __name__=='__main__':

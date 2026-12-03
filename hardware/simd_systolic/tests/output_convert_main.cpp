@@ -6,9 +6,9 @@
 int main(int argc,char**argv){
  try{
   Verilated::commandArgs(argc,argv);if(argc!=2)return 2;VSimdOutputConvert d;
-  std::ifstream input(argv[1]);uint64_t value,expected;unsigned wide,format,zero,flags,saturated;unsigned count=0;
-  while(input>>std::hex>>value>>wide>>format>>zero>>expected>>flags>>saturated){
-   d.value=value;d.wide_source=wide;d.format=format;d.zero_point=zero;d.eval();
+  std::ifstream input(argv[1]);uint64_t expected;uint32_t value;unsigned format,zero,flags,saturated;unsigned count=0;
+  while(input>>std::hex>>value>>format>>zero>>expected>>flags>>saturated){
+   d.value=value;d.format=format;d.zero_point=zero;d.eval();
    if(d.result!=expected||d.flags!=flags||unsigned(d.saturated)!=saturated){
     std::cerr<<"vector "<<std::dec<<count<<" input "<<std::hex<<value<<" format "<<format
      <<" expected "<<expected<<' '<<flags<<' '<<saturated<<" actual "<<d.result<<' '

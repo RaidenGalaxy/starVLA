@@ -31,9 +31,13 @@ class VerificationAcceptanceTest(unittest.TestCase):
         formats={x['format']:x for x in result['formats']}
         self.assertEqual((formats['I4']['lanes'],formats['I4']['accumulator_bits']),(16,32))
         self.assertEqual(formats['I32']['result_bits'],160)
-        self.assertEqual(formats['I64']['result_bits'],144)
+        self.assertEqual(formats['F4']['code'],5)
         self.assertEqual((result['active_read_max_outstanding'],result['standalone_read_dma_max_outstanding']),(1,32))
         self.assertIn('FP32',formats['F4']['implementation'])
+        self.assertEqual(len(formats),9)
+        for wide in ('I64','F64'):
+            self.assertNotIn(wide,formats)
+            self.assertIn(wide,result['output_formats'])
         alu=hardware_contract(dict(target='alu',rows=1,cols=1))
         self.assertEqual(alu['context_logical_read_ports'],0)
         self.assertFalse(alu['contains_pe_context_state'])

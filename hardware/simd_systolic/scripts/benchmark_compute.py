@@ -7,7 +7,7 @@ import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
 from runtime import validated_build,default_build
-from simd_eval.reference import Format,WIDTHS,ACC_WIDTHS,to_bits,pack
+from simd_eval.reference import COMPUTE_FORMATS, Format,WIDTHS,ACC_WIDTHS,to_bits,pack
 from simd_eval.reporting import workload_hash,write_metrics,verify_timing
 from simd_eval.area import load_area,area_metrics
 
@@ -23,10 +23,10 @@ def run(stages,rows,cols,n,k,core_ps,out,build_dir=None,area=None,timing=None):
     if not 1<=k<=65536 or core_ps<=0:raise ValueError('invalid K or core clock')
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     commands=[];expected={};periods={};formats={};tag=0
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         width=WIDTHS[fmt];aw=ACC_WIDTHS[fmt];lanes=64//width;tiles=n//(cols*lanes)
         one=1 if fmt<Format.F4 else to_bits(1,fmt)
-        value=k if fmt<Format.F4 else to_bits(k,Format.F64 if fmt==Format.F64 else Format.F32)
+        value=k if fmt<Format.F4 else to_bits(k,Format.F32)
         masks=[(1<<lanes)-1]*cols;aa=[one]*rows;bb=[pack([one]*lanes,width)]*cols
         payload=' '.join(f'{v:x}'for v in masks+aa+bb)
         for base in range(0,tiles,16):

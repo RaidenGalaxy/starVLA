@@ -66,7 +66,8 @@ def check(out, driver, firefox=None):
             (out / name).write_text(raw + '\n')
         view = execute('return project();')
         by_key = {row['key']: row['spans'] for row in view['rows']}
-        mul, product = by_key['int_mul'][0], by_key['int_product'][0]
+        mul_key, product_key = ('shared_mul','shared_s1') if 'shared_mul' in by_key else ('int_mul','int_product')
+        mul, product = by_key[mul_key][0], by_key[product_key][0]
         if not (mul['duration_cycles'] is None and mul['start_cycle'] == mul['end_cycle'] and
                 mul['evidence_kind'] == 'rtl_mapping' and
                 product['duration_cycles'] == 1 and product['evidence_kind'] == 'waveform'):
@@ -79,9 +80,10 @@ def check(out, driver, firefox=None):
             return a.length === new Set(a).size && JSON.stringify(a) === JSON.stringify(b);
         ''')
         ensure('''
-            const node = document.querySelector('#pe-architecture [data-module-key=int_mul]');
+            const key = state.data.modules.some(m=>m.key==='shared_mul') ? 'shared_mul' : 'int_mul';
+            const node = document.querySelector(`#pe-architecture [data-module-key=${key}]`);
             node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-            const row = document.querySelector('#pe-timeline [data-module-key=int_mul]');
+            const row = document.querySelector(`#pe-timeline [data-module-key=${key}]`);
             return row.getAttribute('aria-pressed') === 'true' && row.querySelector('[data-kind=comb]') !== null;
         ''')
         ensure('''
@@ -90,12 +92,13 @@ def check(out, driver, firefox=None):
             return document.querySelector('#pe-architecture [data-module-key=writeback]').getAttribute('aria-pressed') === 'true';
         ''')
         ensure('''
+            const key = state.data.modules.some(m=>m.key==='shared_mul') ? 'shared_mul' : 'int_mul';
             for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
               const cell = `${r},${c}`;
               document.querySelector(`#mesh [data-pe="${cell}"]`).click();
               const tx=state.data.events.pe[cell][0];
               if (state.cell!==cell || tx.events.accept-state.data.events.waves[tx.wave].cycle!==r+c ||
-                  !document.querySelector(`#pe-timeline [data-module-id="streaming/${cell}/0/int_mul"]`)) return false;
+                  !document.querySelector(`#pe-timeline [data-module-id="streaming/${cell}/0/${key}"]`)) return false;
             }
             return true;
         ''')
@@ -105,8 +108,8 @@ def check(out, driver, firefox=None):
         load('pe_i8_ops')
         ensure('''
             $('transaction').value='1'; $('transaction').dispatchEvent(new Event('change'));
-            return project().rows.find(row=>row.key==='int_mul').status==='bypassed' &&
-              project().rows.find(row=>row.key==='int_add').spans.some(span=>span.kind==='comb');
+            return project().rows.find(row=>['shared_mul','int_mul'].includes(row.key)).status==='bypassed' &&
+              project().rows.find(row=>['shared_carry','int_add'].includes(row.key)).spans.some(span=>span.kind==='comb');
         ''')
         load('pe_i8_dependency')
         ensure('''
@@ -118,7 +121,7 @@ def check(out, driver, firefox=None):
         ensure('''
             $('lane').value='1'; $('lane').dispatchEvent(new Event('change'));
             return $('summary').textContent.includes('65 cycleRTL 接受 → 提交') &&
-              project().rows.find(row=>row.key==='int_mul').status==='masked' &&
+              project().rows.find(row=>['shared_mul','int_mul'].includes(row.key)).status==='masked' &&
               project().rows.some(row=>row.spans.some(span=>span.kind==='hold'||span.kind==='backpressure'));
         ''')
         load('pe_i8_reset')

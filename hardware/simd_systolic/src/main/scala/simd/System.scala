@@ -172,13 +172,15 @@ class TileSystem(cfg:Config) extends RawModule {
     io.aggregateInspectionResult.valid:=inspectValid;io.aggregateInspectionResult.bits:=inspectResult
     when(io.aggregateInspectionResult.fire){inspectValid:=false.B}
     when(inspection.fire){inspectPending:=true.B;inspectWrite:=inspection.bits.write}
-    val aggregateAuxRead=io.auxiliary.fire && io.auxiliary.bits.aggregate && !io.auxiliary.bits.clearAggregate
+    val auxFormatSupported=Formats.computeValid(io.auxiliary.bits.request.fmt)
+    val aggregateAuxRead=io.auxiliary.fire && auxFormatSupported && io.auxiliary.bits.aggregate && !io.auxiliary.bits.clearAggregate
     aggregates.io.readEnable:=aggregateAuxRead || (inspection.fire && !inspection.bits.write)
     aggregates.io.readAddress:=Mux(inspection.fire,inspection.bits.address,io.auxiliary.bits.aggregateIndex)
-    val auxiliaryWrite=auxState===auxWait && auxCommand.aggregate && auxResults.io.rvalid
+    val auxiliaryResult=auxResults.io.rdata.asTypeOf(new Response)
+    val auxiliaryWrite=auxState===auxWait && auxCommand.aggregate && auxResults.io.rvalid && !auxiliaryResult.illegal
     aggregates.io.writeValid:=auxiliaryWrite || (inspection.valid && inspection.ready && inspection.bits.write)
     aggregates.io.writeAddress:=Mux(auxiliaryWrite,auxCommand.aggregateIndex,inspection.bits.address)
-    aggregates.io.writeData:=Mux(auxiliaryWrite,auxResults.io.rdata.asTypeOf(new Response).data(63,0),inspection.bits.data)
+    aggregates.io.writeData:=Mux(auxiliaryWrite,auxiliaryResult.data(63,0),inspection.bits.data)
     aggregates.io.writeStrobe:=Mux(auxiliaryWrite,255.U,inspection.bits.strobe)
     when(inspectPending && Mux(inspectWrite,aggregates.io.writeDone,aggregates.io.readValid)) {
       inspectResult:=Mux(inspectWrite,0.U,aggregates.io.readData);inspectValid:=true.B;inspectPending:=false.B
@@ -190,12 +192,15 @@ class TileSystem(cfg:Config) extends RawModule {
     aggregateReadBytes:=aggregateReadBytes+Mux(aggregates.io.readEnable && aggregates.io.readReady,8.U,0.U)+aggregates.io.rmwReadBytes
     aggregateWriteBytes:=aggregateWriteBytes+aggregates.io.writeBytes
     sramWriteBytes:=sramWriteBytes+a.io.writeBytes+b.io.writeBytes+c.io.writeBytes
-    io.command.ready:=state===idle && auxState===auxIdle && !load.valid && !dma.io.busy && storageIdle && !debugBusy && !inspection.valid && !io.peek.valid
+    val commandIdle=state===idle && auxState===auxIdle && !load.valid && !dma.io.busy && storageIdle && !debugBusy && !inspection.valid && !io.peek.valid
+    val commandFormatSupported=Formats.computeValid(io.command.bits.fmt)
+    io.command.ready:=commandIdle && (!io.command.valid || commandFormatSupported)
+    when(commandIdle && io.command.valid){assert(commandFormatSupported,"unsupported tile compute format")}
     io.auxiliary.ready:=auxState===auxIdle && state===idle && !load.valid && !io.command.valid && !dma.io.busy && storageIdle && !debugBusy
     when(io.auxiliary.fire){
       auxCommand:=io.auxiliary.bits;auxState:=auxPrepare
-      initialAggregate:=0.U;scalePending:=io.auxiliary.bits.useScale
-      aggregatePending:=io.auxiliary.bits.aggregate && !io.auxiliary.bits.clearAggregate
+      initialAggregate:=0.U;scalePending:=auxFormatSupported && io.auxiliary.bits.useScale
+      aggregatePending:=auxFormatSupported && io.auxiliary.bits.aggregate && !io.auxiliary.bits.clearAggregate
       aggregateCommitted:=false.B
     }
     when(auxState===auxPrepare && aggregatePending && aggregates.io.readValid){
@@ -229,7 +234,7 @@ class TileSystem(cfg:Config) extends RawModule {
     when(io.peek.fire){peekPending:=true.B;peekBank:=io.peek.bits.bank}
     val aRead=(issue && word<((cfg.rows+1)/2).U) || (io.peek.fire && io.peek.bits.bank===0.U)
     val bRead=(issue && word<((cfg.cols+1)/2).U) || (io.peek.fire && io.peek.bits.bank===1.U)
-    val cRead=(io.auxiliary.fire && io.auxiliary.bits.useScale) || (io.peek.fire && io.peek.bits.bank===2.U)
+    val cRead=(io.auxiliary.fire && auxFormatSupported && io.auxiliary.bits.useScale) || (io.peek.fire && io.peek.bits.bank===2.U)
     a.io.readEnable:=aRead;b.io.readEnable:=bRead;c.io.readEnable:=cRead
     a.io.readAddress:=Mux(issue,slot*((cfg.rows+1)/2).U+word,io.peek.bits.address)
     b.io.readAddress:=Mux(issue,slot*((cfg.cols+1)/2).U+word,io.peek.bits.address)
@@ -253,9 +258,9 @@ class TileSystem(cfg:Config) extends RawModule {
     val arb=Module(new ResetRoundRobin2(new Response))
     arb.io.in(0).valid:=results.io.rvalid;arb.io.in(0).bits:=results.io.rdata.asTypeOf(new Response)
     results.io.rready:=arb.io.in(0).ready
-    val auxiliaryReturnAllowed= !auxCommand.aggregate || aggregateCommitted
+    val auxiliaryReturnAllowed= !auxCommand.aggregate || aggregateCommitted || auxiliaryResult.illegal
     arb.io.in(1).valid:=auxResults.io.rvalid && auxiliaryReturnAllowed
-    arb.io.in(1).bits:=auxResults.io.rdata.asTypeOf(new Response)
+    arb.io.in(1).bits:=auxiliaryResult
     auxResults.io.rready:=arb.io.in(1).ready && auxiliaryReturnAllowed
     io.result<>arb.io.out
     when(arb.io.in(1).fire) {
@@ -267,7 +272,6 @@ class TileSystem(cfg:Config) extends RawModule {
     when(io.command.fire) {
       assert(io.command.bits.contexts>=1.U && io.command.bits.contexts<=16.U)
       assert(io.command.bits.k>=1.U && io.command.bits.k<=8.U)
-      assert(io.command.bits.fmt<=10.U)
       cmd:=io.command.bits;ctx:=0.U;k:=0.U;word:=0.U;state:=fetch
     }
     when(issue){word:=word+1.U}

@@ -8,7 +8,7 @@ from simd_eval.reference import (Format, WIDTHS, ACC_WIDTHS, ENCODINGS, Op, oper
 from .probes import FORMATS
 
 
-def stimulus():
+def stimulus(formats=FORMATS, commit_cycles=2):
     vectors, cases = [], []
 
     def cycle(reset=0, seed=0, seed_ctx=0, seed_data=0, valid=0,
@@ -16,7 +16,7 @@ def stimulus():
         vectors.append((reset, seed, seed_ctx, seed_data, valid, fmt, ctx, mask, a, b, read_ctx, clear))
         return len(vectors)
 
-    for fmt in FORMATS:
+    for fmt in formats:
         width = WIDTHS[fmt]
         lanes = 64 // width
         acc_width = ACC_WIDTHS[fmt]
@@ -28,6 +28,8 @@ def stimulus():
         scenarios = [('single',[0]),('independent',[0,1,2,3]), ('dual',[0,1]), ('feedback',[0,0,0]),
                      ('masked',[0,0]),('arithmetic',[0]*5),('isolated',[0]),('reset',[0])]
         scenarios += [('dual_reference_t1',[0]),('dual_reference_t2',[1])]
+        if commit_cycles == 3:
+            scenarios += [('reset_e3',[0]),('reset_e4',[0])]
         if fp:
             scenarios.append(('special',[0]))
         for scenario, contexts in scenarios:
@@ -75,13 +77,16 @@ def stimulus():
                 sticky[ctx] |= flags
                 transactions.append(dict(accept=accept, ctx=ctx, mask=mask, a=hex(a), b=hex(b),
                                          accumulator=hex(state[ctx]), result=hex(new),
-                                         flags=flags, overflow=overflow, aborted=scenario=='reset',
+                                         flags=flags, overflow=overflow, aborted=scenario.startswith('reset'),
                                          isolated=scenario in ('isolated','special') or scenario.startswith('dual_reference_'),
                                          special=scenario=='special',
                                          transaction_id=f'{fmt.name}/{scenario}/T{seq+1}',
                                          transaction_label=f'T{seq+1}', continuous_pair=scenario=='dual'))
                 state[ctx] = new
-                if scenario == 'reset':
+                if scenario.startswith('reset'):
+                    offset = {'reset':1,'reset_e3':2,'reset_e4':3}[scenario]
+                    for _ in range(offset-1):
+                        cycle(fmt=int(fmt),ctx=ctx,a=a,b=b,mask=mask)
                     cycle(reset=1,fmt=int(fmt),ctx=ctx,a=a,b=b,mask=mask)
                     state[ctx] = sticky[ctx] = 0
                 if scenario in ('feedback','masked','arithmetic','isolated','special') or scenario.startswith('dual_reference_'):
@@ -151,6 +156,7 @@ def build(out, netlist, model, taps, sdf, column):
     $display("PE_BENCH_ANNOTATED");
     $dumpfile(vcd);
     $dumpvars(1, tb);
+    if ($test$plusargs("power")) $dumpvars(0, dut);
     fd = $fopen(vectors, "r");
     if (!fd) $fatal(1, "Could not read vectors");
     index = 0;
@@ -182,13 +188,15 @@ endmodule
     return out/'simv'
 
 
-def run(simulator, directory, vectors, period_ps, baseline=False):
+def run(simulator, directory, vectors, period_ps, baseline=False, power=False):
     directory.mkdir(parents=True,exist_ok=True)
     waveform = directory/'wave.vcd'
     args = [str(simulator), '-no_save', f'+wave={waveform}',
             f'+vectors={vectors}', f'+period={period_ps}']
     if baseline:
         args.append('+baseline')
+    if power:
+        args.append('+power')
     with (directory/'run.log').open('w') as log:
         subprocess.run(['bash','-c','source /opt/synopsys/synopsys_env.sh; exec "$@"',
                         'pe-sdf',*args],cwd=directory,stdout=log,stderr=subprocess.STDOUT,
@@ -198,8 +206,8 @@ def run(simulator, directory, vectors, period_ps, baseline=False):
     return waveform
 
 
-def write_stimulus(out):
-    vectors,cases = stimulus()
+def write_stimulus(out, formats=FORMATS, commit_cycles=2):
+    vectors,cases = stimulus(formats,commit_cycles)
     path = out/'vectors.txt'
     with path.open('w') as stream:
         for reset,seed,seed_ctx,seed_data,valid,fmt,ctx,mask,a,b,read_ctx,clear in vectors:

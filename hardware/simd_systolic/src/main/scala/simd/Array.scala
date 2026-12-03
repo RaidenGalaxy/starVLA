@@ -61,6 +61,7 @@ class ElasticPreparationWord extends BlackBox {
   })
 }
 class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSyncReset {
+  val fourStage=streaming && cfg.fourStageStreaming
   val io=IO(new Bundle {
     val in=Flipped(Decoupled(new PeRequest));val out=Decoupled(new Response)
     val readEnable=Input(Bool());val readCtx=Input(UInt(4.W));val readData=Output(UInt(512.W))
@@ -87,7 +88,7 @@ class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSync
   val operands=Wire(Decoupled(new Request))
   val stateIssue=WireDefault(io.in.fire)
   val issueContext=WireDefault(io.in.bits.ctx)
-  val issueClear=WireDefault(io.in.bits.clear)
+  val issueClear=WireDefault(io.in.bits.clear && Formats.computeValid(io.in.bits.fmt))
   val queuedContexts=WireDefault(0.U(16.W))
   val contextAvailable= !pending(io.in.bits.ctx) && !seedInFlight
   if(streaming) {
@@ -108,7 +109,13 @@ class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSync
   raw.a:=io.in.bits.a;raw.b:=io.in.bits.b
   raw.fmt:=io.in.bits.fmt;raw.op:=io.in.bits.op
   raw.mask:=io.in.bits.mask;raw.ctx:=io.in.bits.ctx;raw.tag:=io.in.bits.tag
-  if(cfg.stages==2)raw.acc:=Mux(io.in.bits.clear || !initialized(io.in.bits.ctx),0.U,accum(io.in.bits.ctx))
+  if(fourStage) {
+    val readSelect=UIntToOH(io.in.bits.ctx,16) & initialized.asUInt & Fill(16,!io.in.bits.clear)
+    val readWords=Seq.tabulate(16) {word=>
+      Mux1H((0 until cfg.contexts).map(ctx=>readSelect(ctx)->accum(ctx)(32*word+31,32*word)))
+    }
+    raw.acc:=Cat(readWords.reverse)
+  }else if(cfg.stages==2)raw.acc:=Mux(io.in.bits.clear || !initialized(io.in.bits.ctx),0.U,accum(io.in.bits.ctx))
   else raw.acc:=0.U // The registered local decoders below perform HF reads.
   operands.bits:=raw
   if(cfg.stateReadStages==0)alu.io.in<>operands
@@ -142,7 +149,7 @@ class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSync
       capture:= !occupied || available
       advance:=occupied && available
       queuedContexts:=Mux(occupied,UIntToOH(request.ctx,16),0.U)
-      stateIssue:=advance;issueContext:=request.ctx;issueClear:=firstClear
+      stateIssue:=advance;issueContext:=request.ctx;issueClear:=firstClear && Formats.computeValid(request.fmt)
       when(capture){occupied:=operands.fire}
       val capacity=cfg.peResponseCredits
       val credits=RegInit(capacity.U(log2Ceil(capacity+1).W))
@@ -271,10 +278,10 @@ class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSync
       io.out.bits.ctx:=head(25,22);io.out.bits.tag:=head(57,26)
     }
   }
-  val writeContext=if(cfg.commitStages==0)UIntToOH(io.out.bits.ctx,16)
+  val writeContext=if(fourStage)alu.io.writeSelect.get else if(cfg.commitStages==0)UIntToOH(io.out.bits.ctx,16)
     else commitWords.head.io.address
   if(cfg.stages==2) {
-    for(i<-0 until cfg.contexts) when(commitFire && writeContext(i)) {accum(i):=writeBack.data}
+    for(i<-0 until cfg.contexts) when(commitFire && !writeBack.illegal && writeContext(i)) {accum(i):=writeBack.data}
     when(io.seed.valid){accum(io.seed.bits.ctx):=io.seed.bits.data}
   }else {
     // Keep the commit and initialization gates beside each state word. A
@@ -294,12 +301,15 @@ class SimdPE(cfg:Config,streaming:Boolean=false) extends Module with RequireSync
     for(i<-0 until cfg.contexts)accum(i):=next(i).asUInt
   }
   for(i<-0 until cfg.contexts) when(commitFire && writeContext(i)) {
-    flags(i):=flags(i)|writeBack.flags
-    initialized(i):=true.B;pending(i):=false.B
+    when(!writeBack.illegal) {
+      flags(i):=flags(i)|writeBack.flags
+      initialized(i):=true.B
+    }
+    pending(i):=false.B
   }
   // Preserve immediate clear on an uncontended admission. An operation
   // buffered behind its predecessor clears only when it actually issues.
-  when(io.in.fire && io.in.bits.clear && !pending(io.in.bits.ctx) && !queuedContexts(io.in.bits.ctx)) {
+  when(io.in.fire && io.in.bits.clear && Formats.computeValid(io.in.bits.fmt) && !pending(io.in.bits.ctx) && !queuedContexts(io.in.bits.ctx)) {
     flags(io.in.bits.ctx):=0.U
   }
   when(stateIssue) {
@@ -387,8 +397,10 @@ class SystolicArray(cfg:Config) extends Module with RequireSyncReset {
   }
   val horizontal=Array.ofDim[Valid[WaveToken]](cfg.rows,cfg.cols+1)
   val vertical=Array.ofDim[Valid[WaveToken]](cfg.rows+1,cfg.cols)
-  for(r<-0 until cfg.rows) horizontal(r)(0)=delay(token(io.a(r),0xffff.U,io.inject&&io.rowMask(r)),r*cfg.hop)
-  for(c<-0 until cfg.cols) vertical(0)(c)=delay(token(io.b(c),io.masks(c),io.inject),c*cfg.hop)
+  val inject=io.inject && Formats.computeValid(io.fmt)
+  when(io.inject){assert(Formats.computeValid(io.fmt),"unsupported array compute format")}
+  for(r<-0 until cfg.rows) horizontal(r)(0)=delay(token(io.a(r),0xffff.U,inject&&io.rowMask(r)),r*cfg.hop)
+  for(c<-0 until cfg.cols) vertical(0)(c)=delay(token(io.b(c),io.masks(c),inject),c*cfg.hop)
   val pes=Seq.tabulate(cfg.rows,cfg.cols)((_,_)=>Module(new SimdPE(cfg,streaming=true)))
   val accepted=scala.collection.mutable.ArrayBuffer[UInt]()
   val issues=scala.collection.mutable.ArrayBuffer[Bool]()

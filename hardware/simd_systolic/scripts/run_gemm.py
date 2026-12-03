@@ -9,11 +9,14 @@ _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
 from simd_eval.reporting import workload_hash,write_metrics,verify_timing,memory_evidence,numerical_errors,utilization_evidence,dram_geometry,dma_link_metrics
 from runtime import validated_build,default_build
-from simd_eval.reference import Format,WIDTHS,ACC_WIDTHS,gemm,pack,to_bits,signed,decode
+from simd_eval.reference import COMPUTE_FORMATS, Format,WIDTHS,ACC_WIDTHS,gemm,pack,to_bits,signed,decode
 
 def run(fmt='I4',m=7,n=19,k=65,stages=2,rows=2,cols=2,dram=False,
         core_ps=CORE_PS,memory_ps=MEMORY_PS,out=None,npz=None,timing=None,serialize_loads=False,build_dir=None):
-    fmt=Format[fmt];w=WIDTHS[fmt];aw=ACC_WIDTHS[fmt];lanes=64//w
+    fmt=Format[fmt]
+    if fmt not in COMPUTE_FORMATS:
+        raise ValueError(f'{fmt.name} is a writeback format only')
+    w=WIDTHS[fmt];aw=ACC_WIDTHS[fmt];lanes=64//w
     if not 1<=k<=65536:raise ValueError('K must be in [1,65536]')
     dest=Path(build_dir)if build_dir else default_build('system',stages,rows,cols)
     build_guard,caps=validated_build(dest)
@@ -140,14 +143,14 @@ def run(fmt='I4',m=7,n=19,k=65,stages=2,rows=2,cols=2,dram=False,
         source_a,source_b=original
         reference=[[sum(Fraction(float(source_a[i][t]))*Fraction(float(source_b[t][j]))for t in range(k))
                     for j in range(n)]for i in range(m)]
-        metrics.update(numerical_errors(expected,reference,Format.F64 if fmt==Format.F64 else Format.F32))
+        metrics.update(numerical_errors(expected,reference,Format.F32))
     metrics.update(dma_link_metrics(metrics,metrics['rtl_read_bursts'],metrics['rtl_write_bursts']))
     metrics.update({key:caps[key] for key in ('process','architecture_sha256','dependency_lock_sha256','sram_macro','storage_implementation','sram_physical_certified')})
     write_metrics(out,metrics)
     print(json.dumps(metrics,indent=2));return metrics
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--format',choices=[f.name for f in Format],default='I4')
+    p=argparse.ArgumentParser();p.add_argument('--format',choices=[f.name for f in COMPUTE_FORMATS],default='I4')
     for name,value in [('m',7),('n',19),('k',65),('stages',2),('rows',2),('cols',2),('core-ps',CORE_PS),('memory-ps',MEMORY_PS)]:
         p.add_argument('--'+name,type=int,default=value)
     p.add_argument('--dram',action='store_true');p.add_argument('--out');p.add_argument('--npz');p.add_argument('--timing')

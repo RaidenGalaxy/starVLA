@@ -55,11 +55,11 @@ def make_case(case, directory):
     fmt = Format[case['fmt']]
     m, n, k = (case[x] for x in ('m', 'n', 'k'))
     rng = random.Random(207)
+    codes = [v & ((1 << WIDTHS[fmt]) - 1) if fmt < Format.F4
+             else to_bits(v if case.get('fp_integral') else Fraction(v, 2), fmt)
+             for v in range(-2, 3)]
     def value():
-        v = rng.randrange(-2, 3)
-        if fmt < Format.F4:
-            return v & ((1 << WIDTHS[fmt]) - 1)
-        return to_bits(v if case.get('fp_integral') else Fraction(v, 2), fmt)
+        return codes[rng.randrange(-2, 3) + 2]
     a = [[value() for _ in range(k)] for _ in range(m)]
     b = [[value() for _ in range(n)] for _ in range(k)]
     weight4 = case.get('weight4', False)
@@ -76,6 +76,7 @@ def make_case(case, directory):
     sb = [[to_bits(Fraction(1, 4 if g % 2 == 0 else 2), Format.F32)
            for _ in range(n)] for g in range(groups)]
     flags = 0
+    reference_identity = dict(reference_backend='independent_integer_exact_rational')
     initial = [[to_bits(1, Format.F32) for _ in range(n)] for _ in range(m)] if case.get('accumulate') else None
     if grouped:
         reference = [[0] * n for _ in range(m)]
@@ -101,7 +102,11 @@ def make_case(case, directory):
                     row.append(narrowed)
                     flags |= f | g | h
                 effective_b.append(row)
-        reference, element_flags = gemm(a, effective_b, fmt, initial, return_flags=True)
+        if case.get('cpu_reference'):
+            from simd_eval.cpu_reference import gemm as cpu_gemm
+            reference, element_flags, reference_identity = cpu_gemm(a, effective_b, fmt, initial)
+        else:
+            reference, element_flags = gemm(a, effective_b, fmt, initial, return_flags=True)
         for row in element_flags:
             for f in row:
                 flags |= f
@@ -159,7 +164,7 @@ def make_case(case, directory):
                 addresses=dict(a=aa, b=bb, c=cc, activation_scales=sa_addr, weight_scales=sb_addr),
                 strides=dict(a=astride, b=bstride, c=cstride, activation_scales=sas, weight_scales=sbs),
                 seed=207, group_size=8, activation_scale_memory_layout='group,row',
-                reference_backend='independent_integer_exact_rational')
+                **reference_identity)
     (directory / 'commands.txt').write_text(''.join(commands))
     write_json(directory / 'input.json', data)
     return data, expected

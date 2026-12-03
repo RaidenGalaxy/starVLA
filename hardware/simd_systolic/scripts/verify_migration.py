@@ -70,9 +70,11 @@ def run(args):
     call('alu_idle_resume',['scripts/check_alu.py','--build-dir',builds['alu',1],'--exhaustive','--idle-gaps','--stall'])
     for name in ('check_pe','check_pe_state','check_ii'):
         call(name,['scripts/'+name+'.py','--build-dir',builds['pe',1]])
-    for fmt in ('I32','I64'):
-        for k in (1,7,8,9,65535,65536):
-            call('long_'+fmt+'_'+str(k),['scripts/check_pe_long_k.py','--stages',2,'--build-dir',builds['pe',1],'--format',fmt,'--k',k])
+    for kind,rows in (('alu',1),('pe',1),('array',2),('system',2),('gemm',2),('gemm',8)):
+        label='writeback_only_rejection_'+kind+str(rows)
+        call(label,['scripts/check_writeback_only_formats.py','--build-dir',builds[kind,rows],'--out',out/label])
+    for k in (1,7,8,9,65535,65536):
+        call('long_I32_'+str(k),['scripts/check_pe_long_k.py','--stages',2,'--build-dir',builds['pe',1],'--format','I32','--k',k])
     call('f2_reference',['scripts/check_equivalence.py','--stages',2,'--build-dirs',builds['alu',1],'--out',out/'reference'])
     for kind,rows in (('alu',1),('pe',1),('array',8)):
         call('coverage_'+kind,['scripts/check_functional_coverage.py','--build-dir',builds[kind,rows],

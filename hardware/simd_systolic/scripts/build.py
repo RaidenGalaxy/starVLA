@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.hardware_contract import hardware_contract
-from simd_eval.architecture import ARCH, require_f2, validate_dram, validate_generated_contract
+from simd_eval.architecture import ARCH, STREAMING_PE_PIPELINES, require_f2, validate_dram, validate_generated_contract
 from simd_eval.technology import macro_sources
 
-def elaborate(kind,stages,rows,cols,dest,sram_latency=1,streaming=False):
+def elaborate(kind,stages,rows,cols,dest,sram_latency=1,streaming=False,streaming_pipeline='baseline'):
     require_f2(stages)
     # Zinc's class directory is shared across profiles. Serialize elaboration,
     # then release the lock while independent C++/physical builds proceed.
@@ -17,13 +17,15 @@ def elaborate(kind,stages,rows,cols,dest,sram_latency=1,streaming=False):
         fcntl.flock(guard,fcntl.LOCK_EX)
         dest.mkdir(parents=True,exist_ok=True)
         for p in dest.glob('*.sv'):p.unlink()
-        mode=' streaming'if streaming else''
-        subprocess.run(['sbt','-J-Xmx8G','-batch',f'runMain simd.Generate {kind} {stages} {rows} {cols} {dest} {sram_latency}{mode}'],cwd=ROOT,check=True)
+        mode='streaming' if streaming else 'standard'
+        subprocess.run(['sbt','-J-Xmx8G','-batch',
+            f'runMain simd.Generate {kind} {stages} {rows} {cols} {dest} {sram_latency} {mode} {streaming_pipeline}'],
+            cwd=ROOT,check=True)
 
 def sources():
     return [ROOT/'vendor/fpnew_pkg.sv',ROOT/'rtl/lzc.sv',
         *(ROOT/'vendor'/n for n in ['fpnew_classifier.sv','fpnew_rounding.sv','fpnew_fma.sv','fpnew_cast_multi.sv']),
-        ROOT/'rtl/SimdFpF2.sv',ROOT/'rtl/SimdFpF2Core.sv',*macro_sources(ARCH['process']),ROOT/'rtl/SramBank.sv',ROOT/'rtl/AsyncFifo.sv',ROOT/'rtl/PrefixAdd.sv',ROOT/'rtl/PopulationCount.sv',ROOT/'rtl/ControlReplicas.sv',ROOT/'rtl/OperandReplicas.sv',ROOT/'rtl/SimdNarrow32.sv',ROOT/'rtl/OutputConvert.sv']
+        ROOT/'rtl/SimdFpF2.sv',ROOT/'rtl/SimdFpF2Core.sv',ROOT/'rtl/SimdSharedFp32.sv',ROOT/'rtl/SharedArithmetic.sv',*macro_sources(ARCH['process']),ROOT/'rtl/SramBank.sv',ROOT/'rtl/AsyncFifo.sv',ROOT/'rtl/PrefixAdd.sv',ROOT/'rtl/PopulationCount.sv',ROOT/'rtl/ControlReplicas.sv',ROOT/'rtl/OperandReplicas.sv',ROOT/'rtl/SimdNarrow32.sv',ROOT/'rtl/OutputConvert.sv']
 
 def rtl_digest(paths,headers=None):
     h=hashlib.sha256()
@@ -48,7 +50,8 @@ def verified_snapshot_paths(folder,identity):
         if rtl_digest(paths,source/'common_cells')==identity['rtl_sha256']:return paths
     raise RuntimeError('physical RTL snapshot changed')
 
-def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None,wave_trace=False,simulator=None,pe_timeline=False):
+def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_snapshot=None,sram_latency=1,label=None,sim_threads=1,coverage=False,cohort=None,wave_trace=False,simulator=None,pe_timeline=False,
+          streaming=False,streaming_pipeline='baseline'):
     require_f2(stages)
     simulator=simulator or ('vcs'if ARCH['process']=='tsmc7'else'verilator')
     if pe_timeline and kind not in ('pe','gemm'):
@@ -76,9 +79,16 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
             raise ValueError('physical snapshot belongs to another architecture')
         if (identity['scope'],identity['stages'],identity['rows'],identity['cols'])!=(kind,stages,rows,cols):
             raise ValueError('physical snapshot scope/stages/dimensions differ from requested build')
+        if identity.get('streaming_pe_pipeline','baseline')!=streaming_pipeline:
+            raise ValueError('physical snapshot streaming pipeline differs from requested build')
+        if streaming and not identity.get('streaming_pe'):
+            raise ValueError('physical snapshot is not a streaming PE')
+        streaming=bool(identity.get('streaming_pe'))
     suffix='_'+identity['rtl_sha256'][:12]if identity else''
     if sram_latency!=1:suffix+=f'_sram{sram_latency}'
     if label:suffix+='_'+label
+    if streaming:suffix+='_streaming'
+    if streaming_pipeline!='baseline':suffix+='_'+streaming_pipeline
     if coverage:suffix+='_coverage'
     if wave_trace:
         if kind not in ('gemm','pe'):raise ValueError('wave tracing requires the PE or GEMM harness')
@@ -89,7 +99,7 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     dest.mkdir(parents=True,exist_ok=True)
     guard=(dest/'.lock').open('w');fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
     incomplete=dest/'.incomplete';incomplete.write_text('build has not completed\n')
-    if not identity:elaborate(kind,stages,rows,cols,dest,sram_latency)
+    if not identity:elaborate(kind,stages,rows,cols,dest,sram_latency,streaming,streaming_pipeline)
     top={'gemm':'GemmSystem','write_dma':'WriteDma','dma':'ReadDma','alu':'SimdAlu','pe':'SimdPE','array':'SystolicArray','system':'TileSystem'}[kind]
     snapshot=dest/'inputs'
     if snapshot.exists():shutil.rmtree(snapshot)
@@ -122,8 +132,15 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     for key in ('rows','cols'):
         cap[key]={'rows':rows,'cols':cols}[key]
     cap['hardware_contract']=hardware_contract(cap)
-    for emitted,expected in zip(cap.get('format_capabilities',[]),cap['hardware_contract']['formats']):
-        if any(emitted[k]!=expected[k]for k in emitted):raise ValueError('generated RTL arithmetic capability differs from software contract')
+    if cap.get('output_formats')!=cap['hardware_contract']['output_formats']:
+        raise ValueError('generated RTL output capability differs from software contract')
+    expected_formats=cap['hardware_contract']['formats']
+    if expected_formats:
+        if cap['formats']!=[fmt['format'] for fmt in expected_formats]:
+            raise ValueError('generated RTL compute format list differs from software contract')
+        for emitted,expected in zip(cap['format_capabilities'],expected_formats,strict=True):
+            if any(emitted[k]!=expected[k]for k in emitted):
+                raise ValueError('generated RTL arithmetic capability differs from software contract')
     cap['code_coverage_instrumented']=coverage
     cap['wave_trace_instrumented']=wave_trace
     cap['pe_timeline_instrumented']=pe_timeline
@@ -152,7 +169,9 @@ def build(kind='alu',stages=2,rows=1,cols=1,jobs=8,hierarchical=False,physical_s
     if kind=='pe':(dest/'ports.hpp').write_text(f'#define READ_LATENCY {cap["pe_read_latency"]}\n#define SEED_LATENCY {cap.get("seed_write_latency",1)}\n'
         f'#define FIXED_STATE_COMMIT {int(cap.get("fixed_state_commit",False))}\n#define STATE_COMMIT_LATENCY {cap.get("state_commit_latency",0)}\n'
         f'#define REGISTERED_CONTEXT_ADMISSION {int(cap.get("registered_context_admission",False))}\n'
-        f'#define PE_RESPONSE_CREDITS {cap.get("pe_response_credits",0)}\n')
+        f'#define PE_RESPONSE_CREDITS {cap.get("pe_response_credits",0)}\n'
+        f'#define STREAMING_PE {int(cap.get("streaming_pe",False))}\n'
+        f'#define PE_FEEDBACK_INTERVAL {cap["feedback_issue_interval"]}\n')
     if kind=='gemm':(dest/'ports.hpp').write_text(f'#define HAS_PHASE_COUNTERS {int(bool(cap.get("sequencer_cycle_categories")))}\n#define HAS_SCRATCHPAD {int(bool(cap.get("scratchpad_access")))}\n#define HAS_NATIVE_PREFETCH {int(bool(cap.get("autonomous_prefetch")))}\n#define HAS_OUTPUT_EPILOGUE {int(bool(cap.get("output_epilogue")))}\n')
     if kind=='system':
         header=f'#define ROWS {rows}\n#define COLS {cols}\n#define READ_LATENCY {cap["array_read_latency"]}\n'
@@ -242,6 +261,8 @@ if __name__=='__main__':
     p.add_argument('--cohort',type=Path,help='refuse source changes before or during this build')
     p.add_argument('--wave-trace',action='store_true',help='PE/GEMM VCD observation build; SIMD_VCD selects the optional waveform output')
     p.add_argument('--pe-timeline',action='store_true',help='trace PE pipeline signals in the PE or GEMM harness')
+    p.add_argument('--streaming',action='store_true',help='build the standalone streaming PE')
+    p.add_argument('--streaming-pe-pipeline',choices=STREAMING_PE_PIPELINES,default='baseline')
     p.add_argument('--simulator',choices=['vcs','verilator'],help='N7 defaults to VCS; historical baseline defaults to Verilator')
     p.add_argument('--label',help='retain an independent simulator snapshot for long evaluations');a=p.parse_args()
-    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort,a.wave_trace,a.simulator,a.pe_timeline))
+    print(build(a.kind,a.stages,a.rows,a.cols or a.rows,a.j,a.hierarchical,a.physical_snapshot,a.sram_latency,a.label,a.sim_threads,a.coverage,a.cohort,a.wave_trace,a.simulator,a.pe_timeline,a.streaming,a.streaming_pe_pipeline))

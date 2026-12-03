@@ -24,7 +24,8 @@ a{color:#394b5c}
 .panelhead span{display:flex;gap:12px;align-items:center}
 .graph-scroll {overflow-x:auto}
 svg {width:100%;height:auto;display:block;}
-#architecture{min-width:1540px}
+#architecture{min-width:1140px}
+#architecture[data-architecture-view=detail]{min-width:1540px}
 #timeline{min-width:1050px}
 .cycle-highlight {filter: drop-shadow(0 0 2px #b85450)}
 path.cycle-highlight,line.cycle-highlight,rect.cycle-highlight {stroke:#b85450;stroke-width:3px}
@@ -56,7 +57,7 @@ footer{margin-top:10px;color:#685b50}
 <p id="summary"></p><p id="status" role="status"></p><div id="details" aria-live="polite"></div>
 </section>
 <div class="graphs">
-<section id="pe-graph"><div class="panelhead"><h2>PE 微架构</h2><span><a href="#cycle-graph">转到对齐图</a><button data-export="architecture">导出 SVG</button></span></div><div class="graph-scroll"><svg id="architecture"></svg></div></section>
+<section id="pe-graph"><div class="panelhead"><h2>PE 微架构</h2><span><a href="#cycle-graph">转到对齐图</a><a href="pe_microarchitecture.pdf">主图 PDF</a><button data-export="architecture">导出 SVG</button></span></div><div class="cycle-options"><label><input id="architecture-detail" type="checkbox" autocomplete="off">展开门级证据</label></div><div class="graph-scroll"><svg id="architecture"></svg></div></section>
 <section id="cycle-graph"><div class="panelhead"><h2>cycle 与 ps 对齐图</h2><span><a href="#pe-graph">返回微架构图</a><a id="cycle-pdf" href="pe_cycle_alignment.pdf">PDF（TT25 INT8）</a><button data-export="timeline">导出 SVG</button></span></div><div class="cycle-options">
 <label><input id="cycle-links" type="checkbox">展开数据与控制通路</label>
 <label><input id="cycle-inactive" type="checkbox">显示未参与当前精度的模块</label>

@@ -39,7 +39,7 @@ class NarrowFloat32 extends BlackBox {
 class OutputConverter extends BlackBox {
   override def desiredName="SimdOutputConvert"
   val io=IO(new Bundle {
-    val value=Input(UInt(64.W));val wide_source=Input(Bool());val format=Input(UInt(4.W));val zero_point=Input(UInt(32.W))
+    val value=Input(UInt(32.W));val format=Input(UInt(4.W));val zero_point=Input(UInt(32.W))
     val result=Output(UInt(64.W));val flags=Output(UInt(5.W));val saturated=Output(Bool())
   })
 }
@@ -65,7 +65,7 @@ class GemmSequencer(cfg:Config) extends Module {
     val observed=Output(Valid(new Response))
     val inputTileCaptured=Input(Bool());val prefetchLoad=Output(Valid(UInt(5.W)))
   })
-  private val states=Enum(38)
+  private val states=Enum(37)
   val idle=states(0)
   val setup=states(1)
   val seedSelect=states(2)
@@ -93,8 +93,8 @@ class GemmSequencer(cfg:Config) extends Module {
   val groupGammaSend=states(25);val groupGammaWait=states(26)
   val groupConvertSend=states(27);val groupConvertWait=states(28)
   val groupFmaSend=states(29);val groupFmaWait=states(30)
-  val epiPrepare=states(31);val epiWide=states(32);val epiIntegerSend=states(33);val epiIntegerWait=states(34)
-  val epiScaleSend=states(35);val epiScaleWait=states(36);val epiConvert=states(37)
+  val epiPrepare=states(31);val epiIntegerSend=states(32);val epiIntegerWait=states(33)
+  val epiScaleSend=states(34);val epiScaleWait=states(35);val epiConvert=states(36)
   val state=RegInit(idle);val desc=Reg(new GemmDescriptor)
   val mi=RegInit(0.U(32.W));val nj=RegInit(0.U(32.W));val kb=RegInit(0.U(32.W))
   val contexts=Reg(UInt(5.W));val kt=Reg(UInt(4.W));val ctx=RegInit(0.U(4.W))
@@ -115,7 +115,7 @@ class GemmSequencer(cfg:Config) extends Module {
   val nibbleData=Reg(Vec(cfg.rows,UInt(4.W)));val nibbleAddress=Reg(Vec(cfg.rows,UInt(64.W)))
   val stageCycles=RegInit(VecInit(Seq.fill(GemmPerformance.names.length)(0.U(64.W))))
   def inStates(values:UInt*):Bool=values.map(state===_).reduce(_||_)
-  val epilogueActive=inStates(epiPrepare,epiWide,epiIntegerSend,epiIntegerWait,epiScaleSend,epiScaleWait,epiConvert)
+  val epilogueActive=inStates(epiPrepare,epiIntegerSend,epiIntegerWait,epiScaleSend,epiScaleWait,epiConvert)
   when(epilogueActive){epilogueCycles:=epilogueCycles+1.U}
   val stages=Seq(inStates(setup,element,store,select),inStates(seedSelect,seedByte,seedSend),
     state===missRequest,state===missResponse,state===launch,state===compute,inStates(read,result),
@@ -133,17 +133,17 @@ class GemmSequencer(cfg:Config) extends Module {
   val groupRemaining=groupSize-(kb & (groupSize-1.U))
   val lastGroup=kb+kt>=desc.k
   val groupBoundary=(kb+kt)>=desc.k || ((kb+kt)&(groupSize-1.U))===0.U
-  val laneShift=6.U-MuxLookup(desc.fmt,2.U)(Formats.widths.zipWithIndex.map{case(w,f)=>f.U->log2Ceil(w).U})
+  val laneShift=6.U-MuxLookup(desc.fmt,2.U)(Formats.computeCodes.map(f=>f.U->log2Ceil(Formats.widths(f)).U))
   val spanShift=laneShift+log2Ceil(cfg.cols).U
   val span=(1.U(32.W)<<spanShift)(31,0)
-  val accBytes=Mux(grouped,4.U,VecInit(Formats.accs.map(w=>(w/8).U(5.W)))(desc.fmt))
+  val accBytes=Mux(grouped,4.U,Formats.accumulatorBytes(desc.fmt))
   val row=RegInit(0.U(4.W));val col=RegInit(0.U(4.W))
   val outputBase=nj+(ctx*span)+col*lanes
   val outputColumn=outputBase+Mux(grouped||desc.outputConvert,lane,0.U)
   val outputCount=Mux(desc.n-outputBase<lanes,desc.n-outputBase,lanes)
   val groupPairCount=Mux(outputCount-lane>=2.U,2.U,1.U)
   val groupMask=Mux(groupPairCount===2.U,3.U(16.W),1.U(16.W))
-  val outputWidth=Formats.width(desc.outputFormat)
+  val outputWidth=Formats.outputWidth(desc.outputFormat)
   val outputBytes=Mux(desc.outputConvert,(groupPairCount*outputWidth+7.U)>>3,
     Mux(grouped,groupPairCount<<2,(outputCount*accBytes)(6,0)))
   val cAddress=desc.c+(mi+row)*desc.cStride+Mux(desc.outputConvert,(outputColumn*outputWidth)>>3,outputColumn*accBytes)
@@ -191,31 +191,34 @@ class GemmSequencer(cfg:Config) extends Module {
   when(io.command.fire) {
     stageCycles.foreach(_:=0.U)
     val d=io.command.bits
-    assert(d.fmt<=10.U && d.m=/=0.U && d.n=/=0.U && d.k>=1.U && d.k<=65536.U)
-    assert(!d.weight4 || d.fmt===1.U || d.fmt===7.U || d.fmt===8.U,"mixed weights require INT8, FP16 or BF16 activations")
-    when(d.grouped) {
-      assert((d.fmt===0.U || d.fmt===1.U || d.fmt===5.U || d.fmt===6.U) && !d.accumulate,
-        "group scaling uses INT4/INT8/FP4/FP8 inputs and a zero FP32 initial C")
-      assert(d.groupLog2<=16.U && d.weightScales(2,0)===0.U && d.activationScales(2,0)===0.U)
-      assert(d.scaleStride(2,0)===0.U && d.scaleStride>=d.n*4.U)
-      assert(d.activationScaleStride(2,0)===0.U && d.activationScaleStride>=d.m*4.U)
+    val supported=Formats.computeValid(d.fmt)
+    when(supported) {
+      assert(d.m=/=0.U && d.n=/=0.U && d.k>=1.U && d.k<=65536.U)
+      assert(!d.weight4 || d.fmt===1.U || d.fmt===7.U || d.fmt===8.U,"mixed weights require INT8, FP16 or BF16 activations")
+      when(d.grouped) {
+        assert((d.fmt===0.U || d.fmt===1.U || d.fmt===5.U || d.fmt===6.U) && !d.accumulate,
+          "group scaling uses INT4/INT8/FP4/FP8 inputs and a zero FP32 initial C")
+        assert(d.groupLog2<=16.U && d.weightScales(2,0)===0.U && d.activationScales(2,0)===0.U)
+        assert(d.scaleStride(2,0)===0.U && d.scaleStride>=d.n*4.U)
+        assert(d.activationScaleStride(2,0)===0.U && d.activationScaleStride>=d.m*4.U)
+      }
+      when(d.weight4 && d.fmt=/=1.U) {
+        assert(d.groupLog2<=16.U && d.weightScales(2,0)===0.U && d.scaleStride(2,0)===0.U && d.scaleStride>=d.n*4.U)
+      }
+      assert(d.a(2,0)===0.U && d.b(2,0)===0.U && d.aStride(2,0)===0.U && d.bStride(2,0)===0.U,
+        "source bases and row strides must be multiples of eight bytes")
+      val w=Formats.width(d.fmt)
+      val bw=Mux(d.weight4,4.U,w)
+      assert(d.aStride>=((d.k*w+7.U)>>3) && d.bStride>=((d.n*bw+7.U)>>3))
+      val ab=Mux(d.grouped,4.U,Formats.accumulatorBytes(d.fmt))
+      assert(d.cStride>=Mux(d.outputConvert,(d.n*Formats.outputWidth(d.outputFormat)+7.U)>>3,d.n*ab))
+      when(d.outputConvert){
+        assert(d.outputFormat<=10.U,"unsupported output format")
+        assert(!d.accumulate,"converted output currently requires zero initial C")
+      }
     }
-    when(d.weight4 && d.fmt=/=1.U) {
-      assert(d.groupLog2<=16.U && d.weightScales(2,0)===0.U && d.scaleStride(2,0)===0.U && d.scaleStride>=d.n*4.U)
-    }
-    assert(d.a(2,0)===0.U && d.b(2,0)===0.U && d.aStride(2,0)===0.U && d.bStride(2,0)===0.U,
-      "source bases and row strides must be multiples of eight bytes")
-    val w=Formats.width(d.fmt)
-    val bw=Mux(d.weight4,4.U,w)
-    assert(d.aStride>=((d.k*w+7.U)>>3) && d.bStride>=((d.n*bw+7.U)>>3))
-    val ab=Mux(d.grouped,4.U,VecInit(Formats.accs.map(w=>(w/8).U(5.W)))(d.fmt))
-    assert(d.cStride>=Mux(d.outputConvert,(d.n*Formats.width(d.outputFormat)+7.U)>>3,d.n*ab))
-    when(d.outputConvert){
-      assert(d.outputFormat<=10.U,"unsupported output format")
-      assert(!d.accumulate,"converted output currently requires zero initial C")
-    }
-    desc:=d;mi:=0.U;nj:=0.U;kb:=0.U;state:=setup
-    flags:=0.U;failed:=false.B;cycles:=0.U;computeCycles:=0.U;macs:=0.U;overflow:=0.U;bursts:=0.U
+    desc:=d;mi:=0.U;nj:=0.U;kb:=0.U;state:=Mux(supported,setup,complete)
+    flags:=0.U;failed:= !supported;cycles:=0.U;computeCycles:=0.U;macs:=0.U;overflow:=0.U;bursts:=0.U
     vectors:=0.U;feedbackStalls:=0.U;inputStalls:=0.U
     dequantOperations:=0.U;dequantCycles:=0.U;dequantPending:=false.B;scaleValid:=false.B;scaleMiss:=false.B;seedMiss:=false.B
     activationScaleValid:=false.B;activationScaleMiss:=false.B
@@ -464,12 +467,10 @@ class GemmSequencer(cfg:Config) extends Module {
   }
   val outputCast=Seq.fill(2)(Module(new OutputConverter))
   for((converter,i)<-outputCast.zipWithIndex) {
-    converter.io.value:=(if(i==0)Mux(state===epiWide,epiSource(63,0),epiScaled(31,0).pad(64))else epiScaled(63,32).pad(64))
-    converter.io.wide_source:=(i==0).B && state===epiWide
+    converter.io.value:=epiScaled(32*i+31,32*i)
     converter.io.format:=desc.outputFormat;converter.io.zero_point:=desc.outputZeroPoint
   }
-  when(state===epiPrepare){state:=Mux(desc.fmt<5.U,epiIntegerSend,Mux(desc.fmt===10.U,epiWide,epiScaleSend))}
-  when(state===epiWide){epiSource:=outputCast.head.io.result(31,0);flags:=flags|outputCast.head.io.flags;state:=epiScaleSend}
+  when(state===epiPrepare){state:=Mux(Formats.isInteger(desc.fmt),epiIntegerSend,epiScaleSend)}
   when(state===epiConvert) {
     val pair=groupPairCount===2.U
     flags:=flags|outputCast.head.io.flags|Mux(pair,outputCast(1).io.flags,0.U)
@@ -500,7 +501,7 @@ class GemmSequencer(cfg:Config) extends Module {
     .elsewhen(state===dequantWait){dequantValue:=io.result.bits.data(31,0);state:=narrow}
     .elsewhen(state===groupGammaWait){
       groupGamma:=io.result.bits.data(63,0)
-      when(desc.fmt>=5.U){
+      when(Formats.isFloating(desc.fmt)){
         // Narrow floating products already accumulated into FP32, with one
         // RNE FMA per K element. Preserve those bits without a second cast.
         groupConverted:=(groupPartials>>(lane<<5))(63,0);state:=groupFmaSend

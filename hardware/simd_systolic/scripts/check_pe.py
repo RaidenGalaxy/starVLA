@@ -3,13 +3,13 @@
 import argparse,json,random,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
-from simd_eval.reference import Format,Op,WIDTHS,ENCODINGS,operate,pack,to_bits
+from simd_eval.reference import COMPUTE_FORMATS, Format,Op,WIDTHS,ENCODINGS,operate,pack,to_bits
 from runtime import validated_build,default_build
 
 
 def make_vectors():
     rng=random.Random(822);commands=[];expected={};acc=[0]*16;sticky=[0]*16;tag=0
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         for round in range(30):
             for ctx in rng.sample(range(16),16):
                 clear=round==0 or rng.randrange(10)==0

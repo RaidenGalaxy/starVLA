@@ -78,9 +78,9 @@ def mask_bins(lanes):
 
 
 def numerical_bins(target, rows=1, cols=1):
-    from .reference import Format, WIDTHS
+    from .reference import COMPUTE_FORMATS, Format, WIDTHS
     bins = []
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         lanes = 64 // WIDTHS[fmt]
         ops = range(8 if fmt < Format.F4 else 4) if target in ('pe', 'alu') else [1]
         for op in ops:
@@ -95,12 +95,11 @@ def numerical_bins(target, rows=1, cols=1):
         for a in range(16):
             for b in range(16):
                 bins.append(bin_spec(f'int4/{lane}/{a}/{b}', 'int4_exhaustive_pairs'))
-    for fmt in ('I32', 'I64'):
-        bins.append(bin_spec(f'wide/{fmt}', 'carry_beyond_product_width'))
-    for fmt in list(Format)[:5]:
+    bins.append(bin_spec('wide/I32', 'carry_beyond_product_width'))
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt < Format.F4):
         for sign in ('positive','negative'):
             bins.append(bin_spec(f'overflow/{fmt.name}/{sign}', 'integer_overflow'))
-    for fmt in list(Format)[5:]:
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt >= Format.F4):
         for category in ('zero','negative_zero','subnormal','cancellation','tie_even','tie_odd','acc_nan'):
             bins.append(bin_spec(f'float/{fmt.name}/{category}', 'floating_boundaries'))
         for flag in ('NV','NX'):
@@ -108,7 +107,7 @@ def numerical_bins(target, rows=1, cols=1):
         if fmt != Format.F4:
             for category in ('input_nan','input_inf'):
                 bins.append(bin_spec(f'float/{fmt.name}/{category}', 'floating_boundaries'))
-        if fmt in (Format.BF16,Format.F32,Format.F64):
+        if fmt in (Format.BF16,Format.F32):
             for flag in ('OF','UF'):
                 bins.append(bin_spec(f'flag/{fmt.name}/{flag}', 'floating_exceptions'))
     return bins

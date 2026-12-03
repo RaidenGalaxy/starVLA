@@ -62,7 +62,8 @@ def verify_cycle_data(out,index):
         '',
         f'对齐索引包含 {counts["module"]} 个模块、{counts["path"]} 条 RTL 依赖和 '
         f'{counts["wire"]} 条门级连接。三库角每笔事务的观测行均有相应索引。'
-        '图中可展开全部通路和未参与当前精度的模块。',
+        '默认视图按微架构从上到下排列模块，每个模块一行。整数位段选择与乘法共用观测窗口。'
+        '展开门级证据后可查看子模块、标准单元和详细连线。',
         '',
         '| 库角 | SDF | 事务校验 | 场景读回 | VCS 违例 | 全局 setup / hold (ps) |',
         '|---|---|---:|---:|---:|---:|',
@@ -162,7 +163,8 @@ def write_dual_report(out):
         '对应捕获沿和数据采样，不要求两次 valid 上升沿。'
         '故意交换 ctx 或将 T2 第一级捕获偏移一拍的负向核验均被检出。', '',
         '## 模块区间与证据', '',
-        '模块 ID 与现有微架构和 cycle 索引共用；每个模块保持唯一一行，行内分别绘制 T1 实填和 T2 斜纹。'
+        '默认视图按微架构模块从上到下排列。每个模块一行，行内分别绘制 T1 实填和 T2 斜纹。'
+        '门级探针行随证据视图展开。'
         '顶部概览按驱动、捕获和提交边界划分阶段窗口，各模块传播实测值在下方逐行显示。'
         '灰条表示按捕获沿测得的寄存器驻留，彩色短条表示本激励下观测到的传播或 clock-to-Q。'
         '点击 T2 短条会同步切换到 T2 的 ctx、探针和采样详情。'
@@ -257,11 +259,40 @@ return true;
         check_in_browser('return current().c.format==="I8" && current().r.corner==="tt25";')
         save('architecture','pe_microarchitecture.svg')
         save('timeline','pe_cycle_alignment.svg')
+        overview_ids=execute('return [...cycleIndex.values()].filter(i=>i.overview).map(i=>i.id);')
         (out/'preview.png').write_bytes(base64.b64decode(call(prefix+'/screenshot')))
         element=call(prefix+'/element',{'using':'css selector','value':'#architecture'})
         element_id=element['element-6066-11e4-a52e-4f735466cecf']
         figure=call(prefix+f'/element/{element_id}/screenshot')
         (out/'pe_microarchitecture.png').write_bytes(base64.b64decode(figure))
+        check_in_browser('''
+const graph=$("architecture"), chart=$("timeline");
+if (graph.dataset.architectureView!=="overview" || graph.querySelector("[data-gate-symbol],[data-net-links]")) return false;
+if ([...graph.querySelectorAll("[data-branch]")].map(x=>x.dataset.branch).join()!=="int,fp32,fp64") return false;
+if (graph.querySelectorAll("[data-register-boundary]").length!==2) return false;
+const modules=[...graph.querySelectorAll("[data-module-id]")];
+if (!modules.every(node=>cycleIndex.get(node.dataset.moduleId)?.element===node)) return false;
+const ids=[...chart.querySelectorAll("[data-cycle-row]")].map(e=>e.dataset.cycleRow);
+const expected=modules.map(e=>e.dataset.moduleId).concat("feedback").filter(id=>applies(cycleIndex.get(id),"I8"));
+if (ids.length!==expected.length || new Set(ids).size!==ids.length || !expected.every(id=>ids.includes(id))) return false;
+if (!$("cycle-links").disabled || !chart.textContent.includes("并入有符号乘法窗口")) return false;
+if (ids.indexOf("int:int_mul")>=ids.indexOf("int:I8:s1") || ids.indexOf("int:I8:s1")>=ids.indexOf("int:int_add")) return false;
+graph.querySelector('[data-module-id="int:int_mul"]').dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+if (chart.querySelector('[data-cycle-row="int:int_mul"]').getAttribute("aria-pressed")!=="true") return false;
+$("architecture-detail").checked=true; draw();
+chart.querySelector('[data-cycle-row="gate_i8_U19"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
+$("architecture-detail").checked=false; draw();
+if (!graph.querySelector('[data-module-id="int:int_mul"].cycle-highlight') || !$("details").textContent.includes("U19")) return false;
+if (chart.querySelector('[data-cycle-row="gate_i8_U19"]') || chart.querySelector('[data-cycle-row="int:int_mul"]').getAttribute("aria-pressed")!=="true") return false;
+graph.querySelector('[data-overview-integer-tile="int_add:I64"]').dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+if (current().c.format!=="I64" || chart.querySelector('[data-cycle-row="int:int_add"]').getAttribute("aria-pressed")!=="true") return false;
+graph.querySelector('[data-module-id="fp64:fp_sum"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
+if (current().c.format!=="F64" || chart.querySelector('[data-cycle-row="fp64:fp_sum"]').getAttribute("aria-pressed")!=="true") return false;
+$("format").value="I8"; selection=null; selectedCycle=null;
+$("architecture-detail").checked=true; update();
+return graph.dataset.architectureView==="detail" && !!graph.querySelector("[data-gate-symbol]");
+''')
+        save('architecture','pe_microarchitecture_evidence.svg')
         check_in_browser('''
 const arch = document.querySelector('#architecture [data-module-id="int:int_mul"]');
 arch.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
@@ -393,7 +424,9 @@ return current().c.format==="{fmt}" && [...$("timeline").querySelectorAll("[data
   $("architecture").querySelectorAll("[data-branch]").length===3;
 ''')
             if fmt in ('I16','I32','I64','F4','F64'):
+                execute('$("architecture-detail").checked=false; draw();')
                 save('architecture',f'pe_microarchitecture_{fmt.lower()}.svg')
+                execute('$("architecture-detail").checked=true; draw();')
         check_in_browser('''
 $("corner").value="ssn40"; $("corner").dispatchEvent(new Event('change'));
 for (const c of current().r.cases) {
@@ -444,7 +477,7 @@ return cycleIndex.get(wire.id).element.classList.contains("cycle-highlight") &&
 ''')
         index=execute('return exportedCycleIndex();')
         (out/'cycle_alignment_index.json').write_text(json.dumps(
-            dict(schema_version=1, objects=index),ensure_ascii=False,indent=2)+'\n')
+            dict(schema_version=1, objects=index, overview_module_ids=overview_ids),ensure_ascii=False,indent=2)+'\n')
         cycle=verify_cycle_data(out,index)
         execute('''
 $("corner").value="tt25"; $("format").value="I8"; update();
@@ -453,6 +486,11 @@ selectedCycle=null; selection=null; update();
 ''')
         save('timeline','pe_cycle_alignment_full.svg')
         inventory=audit(out,architectures)
+        execute('''
+$("architecture-detail").checked=$("cycle-links").checked=$("cycle-inactive").checked=false;
+$("format").value="F16"; update();
+''')
+        save('timeline','pe_cycle_alignment_fp16.svg')
         for fmt in ('I4','I8','I16','I32','I64','F4','F8','F16','BF16','F32','F64'):
             select_dual(fmt)
             check_in_browser('''
@@ -462,7 +500,9 @@ if ([...$("scenario").options].some(el=>el.value.startsWith("dual_reference_")))
 const pdf=$('cycle-pdf');
 if (["I8","F16"].includes(c.format) && (pdf.hidden || !pdf.getAttribute("href").includes(c.format==="I8"?"int8_dual":"fp16_dual"))) return false;
 const ids=[...svg.querySelectorAll("[data-cycle-row]")].map(el=>el.dataset.cycleRow);
-if (ids.length!==new Set(ids).size) return false;
+const expected=[...$("architecture").querySelectorAll("[data-module-id]")].map(e=>e.dataset.moduleId)
+  .concat("feedback").filter(id=>applies(cycleIndex.get(id),c.format));
+if (ids.length!==expected.length || ids.length!==new Set(ids).size || !expected.every(id=>ids.includes(id))) return false;
 for (const id of ids) {
   const tracks=svg.querySelectorAll('[data-cycle-segment="'+id+'"]');
   if (tracks.length!==2 || [...tracks].some((el,i)=>el.dataset.transactionId!==txs[i].transaction_id)) return false;
@@ -481,6 +521,10 @@ return second.dataset.cycle==="2" && svg.querySelector('pattern#dual-hatch')!==n
 const graph=$("architecture"),chart=$("timeline");
 graph.querySelector('[data-module-id="int:int_mul"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
 if (chart.querySelectorAll('[data-cycle-segment="int:int_mul"]').length!==2) return false;
+const overviewSegment=chart.querySelector('[data-cycle-segment="int:int_mul"][data-track="T2"]');
+overviewSegment.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+if (current().t.ctx!==1 || graph.querySelector('[data-module-id="int:int_mul"]').getAttribute("aria-pressed")!=="true") return false;
+$("architecture-detail").checked=true; draw();
 const segment=chart.querySelector('[data-cycle-segment="gate_i8_U19"][data-track="T2"]');
 segment.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
 const t=current().t;
@@ -504,11 +548,12 @@ return current().c.scenario==="dual" && $("timeline").textContent.includes("数�
   current().c.transactions.some(tx=>tx.rows.some(row=>row.isolated_reference));
 ''')
         write_dual_report(out)
-        for name in ('pe_cycle_alignment_int8_dual.svg','pe_cycle_alignment_fp16_dual.svg'):
+        for name in ('pe_cycle_alignment.svg','pe_cycle_alignment_fp16.svg',
+                     'pe_cycle_alignment_int8_dual.svg','pe_cycle_alignment_fp16_dual.svg'):
             render_pdf(name)
             subprocess.run(['pdftoppm','-r','96','-singlefile','-png',str(out/Path(name).with_suffix('.pdf')),
                             str(out/Path(name).with_suffix(''))],check=True,timeout=60)
-        render_pdf('pe_cycle_alignment.svg')
+        render_pdf('pe_microarchitecture.svg')
         report={'passed':True,'browser':session['capabilities']['browserVersion'],
                 'format_views':11,'bidirectional_mouse_and_keyboard':True,'clickable_feedback_path':True,
                 'all_branches_visible':True,'cross_branch_selection':True,'unlabeled_pipeline_boundaries':True,
@@ -521,6 +566,8 @@ return current().c.scenario==="dual" && $("timeline").textContent.includes("数�
                 'complete_cycle_index_verified':True,'cycle_objects':len(index),
                 'late_reset_special_states_verified':True,
                 'dual_pipeline_formats_verified':11,'dual_transaction_selection_verified':True,
+                'overview_without_gates_verified':True,'overview_gate_evidence_resolves_to_parent':True,
+                'overview_timeline_one_row_per_module':True,
                 'cycle_alignment':cycle,
                 'architecture_audit':{k:v for k,v in inventory.items() if k!='svg_files'}}
         (out/'viewer_verification.json').write_text(json.dumps(report,indent=2)+'\n')

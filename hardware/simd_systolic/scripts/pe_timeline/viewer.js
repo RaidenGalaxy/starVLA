@@ -7,7 +7,7 @@ const ns = 'http://www.w3.org/2000/svg';
 const colors = { ink:'#182b39', muted:'#526776', grid:'#dce6eb', selected:'#176587', data:'#637b8c',
   control:'#76879a', exception:'#a87214', feedback:'#187a70', bypass:'#82909b', register:'#4386b3',
   wait:'#edb264', event:'#167367', cancel:'#a13d31', comb:'#8b64ad' };
-const familyFill = {common:'#edf4f7', control:'#edf0f4', int:'#eaf4fb', fp:'#f1eafa'};
+const familyFill = {common:'#edf4f7', control:'#edf0f4', int:'#eaf4fb', fp:'#f1eafa', shared:'#e2f3ee'};
 const eventNames = {offer:'提出', accept:'接受', s1:'S1 捕获', s2:'S2 捕获', visible:'结果可见', commit:'提交', cancel:'复位取消'};
 const spanNames = {comb:'组合逻辑归属沿', resident:'驻留', hold:'流水保持', dependency:'上下文相关等待',
   backpressure:'下游背压', offer:'请求等待', commit:'状态提交', accept:'接受', cancel:'复位取消', visible:'结果可见'};
@@ -109,10 +109,11 @@ function moduleId(module) {
 function inVariant(item) { return !item.variants || item.variants.includes(state.data.run.variant); }
 function applicable(module, tx) {
   if (module.lane_scoped) {
-    if (module.family !== state.data.formats[tx.format].family) return 'inactive';
+    if (module.family !== 'shared' && module.family !== state.data.formats[tx.format].family) return 'inactive';
     if (!(tx.mask & (1 << state.lane))) return 'masked';
   }
-  return module.operations && !module.operations.includes(tx.op) ? 'bypassed' : 'active';
+  const operations = state.data.formats[tx.format].family === 'int' ? (module.integer_operations ?? module.operations) : module.operations;
+  return operations && !operations.includes(tx.op) ? 'bypassed' : 'active';
 }
 function waveformSignal(module) {
   const key={offer:'valid',wait:'valid',pending:'pending',commit:'pending',output:'valid_out'}[module.kind]

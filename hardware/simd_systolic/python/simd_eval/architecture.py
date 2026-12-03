@@ -45,12 +45,25 @@ CORE_PS = ARCH['core_period_ps']
 MEMORY_PS = ARCH['memory_period_ps']
 DRAM_PS = ARCH['dram_period_ps']
 
+STREAMING_PE_PIPELINES = ('baseline', 'four_stage', 'four_stage_csa', 'four_stage_norm')
+
+
+def pe_accept_to_commit(capabilities):
+    return capabilities.get('pe_accept_to_commit_cycles',
+        capabilities['stages']+capabilities.get('pe_state_read_latency',0)+capabilities.get('pe_commit_latency',0))
+
 
 def validate_generated_contract(capabilities):
     for key in('architecture_sha256','process','sram_macro','core_period_ps','memory_period_ps','dram_period_ps'):
         if capabilities.get(key)!=ARCH[key]:raise ValueError('generated hardware contract differs: '+key)
     if capabilities.get('contexts')!=16 or capabilities.get('stages')!=2:
         raise ValueError('generated pipeline/context architecture differs')
+    profile=capabilities.get('streaming_pe_pipeline','baseline')
+    if profile not in STREAMING_PE_PIPELINES:
+        raise ValueError('unknown streaming PE pipeline')
+    if profile!='baseline' and (pe_accept_to_commit(capabilities),
+            capabilities.get('pe_pipeline_intervals'),capabilities.get('feedback_issue_interval'))!=(3,4,4):
+        raise ValueError('four-stage PE must commit three clocks after acceptance and reuse at four')
 
 
 def require_f2(stages):

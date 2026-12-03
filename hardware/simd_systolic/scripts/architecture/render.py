@@ -142,23 +142,20 @@ graph [rankdir=LR, bgcolor=white, pad=0.4, nodesep=0.4, ranksep=0.8, fontname="N
 node [shape=box, style="rounded,filled", fillcolor="#dcfce7", color="#94a3b8", fontname="Noto Sans CJK SC", fontsize=16, margin=0.15];
 edge [fontname="Noto Sans CJK SC", fontsize=13, color="#2563eb", arrowsize=0.7];
 input [label="输入 PeRequest\na64 / b64 / fmt4 / op3\nmask16 / ctx4 / tag32 / clear\n阵列中 A 为 K 维标量，按通道广播"];
-decode [label="格式／操作选择\nINT4/8/16/32/64\nFP4/8/16/BF16/32/64\nclear 或未初始化 → acc=0"];
+decode [label="格式／操作选择\nINT4/8/16/32/64\nFP4/8/16/BF16/32\nclear 或未初始化 → acc=0"];
 state [label="每PE上下文状态\n16 × 512bit = 8192bit\ninitialized16 / pending16\n每上下文 flags5", fillcolor="#e0e7ff"];
 subgraph cluster_f2 {label="F2 · 算术内部两级；无新增准备级或提交级"; fontname="Noto Sans CJK SC"; fontsize=18; color="#86efac";
-i1 [label="整数第一级\n全精度乘积与旧累加值寄存\n每通道独立乘法", fillcolor="#dbeafe"];
-i2 [label="整数第二级\n宽累加／ADD／SUB／逻辑操作\n结果与溢出位寄存", fillcolor="#bfdbfe"];
-f1 [label="浮点前段／内部切分\n窄格式精确展开到FP32\n乘积、对阶等中间量寄存\nFP64 保持FP64通路", fillcolor="#f3e8ff"];
-f2 [label="浮点后段／结果寄存\n融合求和、规格化与RNE舍入\n窄浮点累加到FP32\nFP64累加到FP64", fillcolor="#e9d5ff"];
-i1 -> i2 [label="第一级→第二级"];
-f1 -> f2 [label="内部寄存边界"];
+s1 [label="S1 · 共享 Booth 乘法与压缩树\n整数符号扩展／FP32 尾数与加数对阶\n寄存分块局部和与进位信息", fillcolor="#dbeafe"];
+s2 [label="S2 · 共享分块进位解析\n整数结果与溢出／FP32 规格化与 RNE\n结果和标志寄存", fillcolor="#bfdbfe"];
+s1 -> s2 [label="算术寄存边界"];
 }
 out [label="Response\ndata512 / flags5 / overflow16\nillegal1 / ctx4 / tag32\n有效宽度依格式；I8为256bit"];
 commit [label="响应握手即状态提交\naccum(ctx) ← result\n更新flags与initialized\n清除pending(ctx)", fillcolor="#e0e7ff"];
 read [label="组合观察读\nreadCtx4 → readData512 / flags5\n阵列用row/col再选择一个PE", fillcolor="#e0f2fe"];
 seed [label="本地 Seed\nctx4/data512/flags5\n1个核心周期写入", fillcolor="#fef3c7"];
 input -> decode; state -> decode [label="上下文累加初值"];
-decode -> i1; decode -> f1;
-i2 -> out; f2 -> out;
+decode -> s1;
+s2 -> out;
 out -> commit [label="out.valid && out.ready"];
 commit -> state [label="写回", constraint=false];
 seed -> state; state -> read;
@@ -187,7 +184,7 @@ d3 [label="M03→M09→M04→M05\nBF16/FP16运算\n4通道/PE，累加FP32"];
 d0 -> d1 -> d2 -> d3;
 }
 subgraph cluster_epi {label="输出转换：结果读回后的可选 epilogue"; color="#86efac"; fontname="Noto Sans CJK SC";
-e0 [label="M05→M04→M10→M01\n原生宽累加结果\n整数/FP64必要时折叠为FP32"];
+e0 [label="M05→M04→M10→M01\n原生宽累加结果\n整数累加结果按需转换为FP32"];
 e1 [label="M07 两路FP32缩放\nscaled = value × outputScale"];
 e2 [label="M12 组合转换器\nRNE cast / zero-point\n饱和与异常；打包目标格式"];
 e3 [label="M08 WriteDma\noverrideData送转换结果\n128bit + byte-enable16\n64B事务；最终DRAM排空"];
@@ -413,7 +410,7 @@ def guide(model, cases, analyses, raw, out):
             '| 格式 | 输入bit | 每PE通道 | 每通道累加bit | 有效结果bit / 512bit容器 |\n|---|---:|---:|---:|---:|']
     for f in model['formats']:
         text.append(f'| {f["format"]} | {f["input_bits"]} | {f["lanes"]} | {f["accumulator_bits"]} | {f["result_bits"]} |')
-    text += ['\nF4为OCP FP4 E2M1，F8为E5M2。窄浮点精确展开后在FP32通路中做融合乘加；FP64使用FP64累加。整数采用完整乘积与宽累加状态。统一容器、通道掩码和实际有效位宽是不同概念。\n',
+    text += ['\nF4为OCP FP4 E2M1，F8为E5M2。窄浮点精确展开后以FP32单次舍入。整数和浮点共享乘积及累加网络，FP64仅用作GEMM写回格式。统一容器、通道掩码和实际有效位宽是不同概念。\n',
              '### SRAM 与跨域\n',
              'A/B/C分别为16/32/16KiB、128bit逻辑端口，汇总区64KiB、64bit逻辑端口。由16个1024×64bit单端口宏组成；读、写不能理解为两套可任意同时使用的物理端口。非整宏字的字节写先读旧64bit字，再合并写回，并占用下一存储周期。C SRAM 的内部 useScale 读取在当前 GEMM 顶层固定关闭，仍能通过 Scratch 访问。\n',
              'M01的store每次提供一个有效64bit字，通过strobe=0x00ff或0xff00选择128bit端口的一半；这种整64bit宏字写不触发RMW。端口位宽128bit并不表示每次load都写满16字节。\n',

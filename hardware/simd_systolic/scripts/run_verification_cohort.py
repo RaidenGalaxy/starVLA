@@ -23,7 +23,7 @@ from simd_eval.architecture import CORE_PS, MEMORY_PS
 sys.path.insert(0,str(ROOT/'python'))
 from freeze_verification import freeze,verify,sha
 from runtime import validated_build
-from simd_eval.reference import Format
+from simd_eval.reference import COMPUTE_FORMATS, Format
 from simd_eval.functional_coverage import FunctionalCoverage,numerical_bins,bin_spec
 
 
@@ -36,12 +36,12 @@ def required_scenarios(kind):
         return ['native_dram','native_ideal','ideal_dram_equal','phase500','epilogue','faults','reset',
                 'structural_cdc','fifo_phases','scratch','burst32','burst128','code_differential']+[
                     'group_'+mode for mode in ('W4A4','W4A8','W8A8','FP4','FP8')]
-    return names+[f'long_{fmt}_{k}'for fmt in('I32','I64')for k in(1,7,8,9,65535,65536)]
+    return names+[f'long_I32_{k}' for k in (1,7,8,9,65535,65536)]
 
 
 def system_bins():
     bins=[]
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         for mode in('zero','initial'):
             bins.append(bin_spec(f'native/{fmt.name}/{mode}','native_gemm_formats'))
         for dst in Format:bins.append(bin_spec(f'epilogue/{fmt.name}/{dst.name}','input_output_formats'))
@@ -148,17 +148,16 @@ class Campaign:
                     call('hazard','scripts/check_array_hazard.py','--build-dir',base);hit('hazard',base/'verification_hazard.json')
                     call('random_cycle_stress','scripts/check_cycle_stress.py','--build-dir',base,'--out',attempt/'cycle_stress')
                     hit('random_cycle_stress',attempt/'cycle_stress/verification.json')
-                for fmt in('I32','I64'):
-                    script='check_pe_long_k.py'if kind=='pe'else'check_long_k.py'
-                    arguments=['--build-dir',base,'--stages',stages,'--format',fmt,'--k',65536,'--timeout',43200]
-                    if kind=='array':arguments+=['--checkpoints',1,7,8,9,65535,65536]
-                    call('long_'+fmt,'scripts/'+script,*arguments)
-                    filename=f'verification_long_k_pe_{fmt}_65536.json'if kind=='pe'else f'verification_long_k_{fmt}_65536.json'
-                    evidence=json.loads((base/filename).read_text())
-                    for k in(1,7,8,9,65535,65536):
-                        if kind=='pe':assert evidence['verified_intermediate_results']>=k
-                        else:assert k in evidence['verified_checkpoints']
-                        hit(f'long_{fmt}_{k}',base/filename)
+                script='check_pe_long_k.py'if kind=='pe'else'check_long_k.py'
+                arguments=['--build-dir',base,'--stages',stages,'--format','I32','--k',65536,'--timeout',43200]
+                if kind=='array':arguments+=['--checkpoints',1,7,8,9,65535,65536]
+                call('long_I32','scripts/'+script,*arguments)
+                filename='verification_long_k_pe_I32_65536.json'if kind=='pe'else'verification_long_k_I32_65536.json'
+                evidence=json.loads((base/filename).read_text())
+                for k in(1,7,8,9,65535,65536):
+                    if kind=='pe':assert evidence['verified_intermediate_results']>=k
+                    else:assert k in evidence['verified_checkpoints']
+                    hit(f'long_I32_{k}',base/filename)
             else:
                 core=CORE_PS
                 def native(name,dram=True,memory=MEMORY_PS,smoke=False,build=base,env=None):

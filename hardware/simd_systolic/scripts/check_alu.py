@@ -3,14 +3,14 @@ import argparse,json,random,subprocess,sys,os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 from runtime import validated_build,default_build
-from simd_eval.reference import Format,Op,WIDTHS,ACC_WIDTHS,operate,pack,to_bits
+from simd_eval.reference import COMPUTE_FORMATS, Format,Op,WIDTHS,ACC_WIDTHS,operate,pack,to_bits
 
 def make_vectors(count=100,exhaustive=False):
     r=random.Random(207);vs=[];expected=[]
     def add(fmt,op,a,b,c=0,mask=65535):
         tag=len(vs);vs.append(f'{int(fmt)} {int(op)} {a:x} {b:x} {c:x} {mask:x} {tag%16} {tag}\n')
         expected.append(operate(a,b,c,fmt,op,mask))
-    for f in Format:
+    for f in COMPUTE_FORMATS:
         w=WIDTHS[f];aw=ACC_WIDTHS[f];lanes=64//w
         ops=range(8 if f<Format.F4 else 4)
         edge=[0,1,(1<<w)-1,1<<(w-1),(1<<(w-1))-1]
@@ -23,10 +23,19 @@ def make_vectors(count=100,exhaustive=False):
         if f in (Format.I4,Format.F4) or (exhaustive and f==Format.F8):
             for a in range(1<<w):
                 for b in range(1<<w): add(f,Op.MAC,a,b,mask=1)
-    for f,minimum,previous,quarter in [(Format.F32,0x800000,0x3f7fffff,0x3e800000),
-                                      (Format.F64,0x10000000000000,0x3fefffffffffffff,0x3fd0000000000000)]:
-        add(f,Op.MUL,minimum,previous,mask=1)
-        add(f,Op.MAC,(1<<(WIDTHS[f]-1))|1,quarter,minimum,mask=1)
+    add(Format.F32,Op.MUL,0x800000,0x3f7fffff,mask=1)
+    add(Format.F32,Op.MAC,0x80000001,0x3e800000,0x800000,mask=1)
+    # Upper FP4/FP8-only lanes exercise the same precision rules at the
+    # ends of the FP32 exponent range and through exact cancellation.
+    for fmt in (Format.F4,Format.F8):
+        width=WIDTHS[fmt];lane=64//width-1
+        operands=(0,1,1<<(width-1),to_bits(1,fmt),to_bits(-1,fmt))
+        addends=(0,1,0x80000000,0x80000001,0x7fffff,0x800000,
+                 0x7f7fffff,0xff7fffff,0x7f800000,0x7f800001,0xbf800000)
+        for a in operands:
+            for b in operands:
+                for acc in addends:
+                    add(fmt,Op.MAC,a<<(lane*width),b<<(lane*width),acc<<(lane*32),1<<lane)
     return vs,expected
 
 

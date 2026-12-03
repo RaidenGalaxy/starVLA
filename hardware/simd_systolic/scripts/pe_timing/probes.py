@@ -7,8 +7,12 @@ INTEGER_LANE0_SUFFIXES = {
     Format.I4: '', Format.I8: '_16', Format.I16: '_24', Format.I32: '_28', Format.I64: '_30',
 }
 FORMATS = (*INTEGER_LANE0_SUFFIXES, Format.F4, Format.F8, Format.F16, Format.BF16, Format.F32, Format.F64)
-REG = re.compile(r'(?m)^\s*(\w+)\s+(\w+)\s*\(([^;]*?)\);')
+REG = re.compile(r'(?m)^\s*(\w+)\s+(\w+)\s*\(([^;]*?)\)\s*;')
 PORT = re.compile(r'\.(\w+)\s*\(([^()]*)\)')
+
+
+def retimed_fp_register(name):
+    return bool(re.search(r'(?:^|_)finish(?:_\w+)?_reg(?:_|$)', name))
 
 
 def index(netlist):

@@ -10,6 +10,7 @@ from pathlib import Path
 from runtime import validated_build
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
+from simd_eval.reference import Format
 
 
 def check(build,out,batches=40):
@@ -19,7 +20,7 @@ def check(build,out,batches=40):
     rows,cols=caps['rows'],caps['cols']
     # The minimal reproducer catches missing intermediate hop valids before
     # random waits or active PE state can hide the early busy release.
-    commands=['I 4 0 1 0 0 '+' '.join(['1']*(cols+rows+cols))+'\n','D\n','E 0\n']
+    commands=[f'I {Format.I32:d} 0 1 0 0 '+' '.join(['1']*(cols+rows+cols))+'\n','D\n','E 0\n']
     tag=1;marker=1;empty_waves=1
     def read():
         nonlocal tag
@@ -32,7 +33,7 @@ def check(build,out,batches=40):
             mask=0 if batch%4==0 else rng.randrange(1<<rows)
             empty_waves+=int(mask==0)
             payload=[rng.randrange(2)for _ in range(cols)]+[1]*rows+[1]*cols
-            commands.append(f'I 4 {ctx} 1 {tag} {mask:x} '+ ' '.join(f'{v:x}'for v in payload)+'\n');tag+=1
+            commands.append(f'I {Format.I32:d} {ctx} 1 {tag} {mask:x} '+ ' '.join(f'{v:x}'for v in payload)+'\n');tag+=1
             for _ in range(rng.randrange(3)):read()
             commands.append(f'W {rng.randrange(25)}\n')
             commands.append(f'E {marker}\n');marker+=1

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSMC7 共享 PE · 模块 cycle 对齐</title>
+<style>
+body{margin:0;background:#f4f1eb;color:#282321;font:15px system-ui,sans-serif}
+main{max-width:1580px;margin:auto;padding:24px}
+h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:17px}
+header p{margin:6px 0 16px;color:#615b54}
+section{background:#fff;border:1px solid #d8d0c5;border-radius:8px;margin-bottom:14px;padding:12px 16px}
+.toolbar,.links,.section-head{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:end}
+.section-head{justify-content:space-between;margin-bottom:9px;align-items:center}
+label{display:grid;gap:3px}
+select,button{font:inherit;padding:5px 9px;background:white;border:1px solid #c8bcb0;border-radius:5px}
+button,[role=button]{cursor:pointer}
+[role=button]:focus-visible{outline:2px solid #b85450}
+a{color:#7c3029}
+.links{margin-top:9px;font-size:13px}
+#status,#detail{margin-top:8px}
+#status{color:#79463d;font-weight:600}
+#detail{border-top:1px solid #eee7df;padding-top:8px;white-space:pre-wrap;font-size:13px}
+details{margin-top:10px}
+th,td{padding:4px 12px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}
+svg{display:block;width:100%;height:auto;min-width:1050px}
+[data-cycle-id].picked>rect,[data-cycle-id].picked>polygon{stroke:#9d382f;stroke-width:3px}
+path[data-cycle-id].picked{stroke:#9d382f;stroke-width:3px}
+</style>
+</head>
+<body><main>
+<header><h1>TSMC7 共享 PE · 模块 cycle 对齐</h1>
+<p id="identity"></p></header>
+<section id="controls">
+  <div class="toolbar">
+    <label>库角<select id="corner"></select></label>
+    <label>精度<select id="format"></select></label>
+    <label>场景<select id="scenario"></select></label>
+    <label>详情事务<select id="transaction"></select></label>
+  </div>
+  <nav class="links"><a id="wave">VCS 波形</a><a id="paths">PrimeTime 路径</a><a id="log">仿真日志</a>
+    <a id="annotation">SDF 回标日志</a><a id="run-json">场景 JSON</a>
+    <a href="module_index.json">模块与探针 JSON</a><a href="verification.json">核验 JSON</a></nav>
+  <p id="status" role="status"></p><p id="detail" aria-live="polite"></p>
+  <details id="stage-slack" hidden><summary>全 lane 布局前 STA</summary>
+    <table><thead><tr><th scope="col">路径组</th><th scope="col">Setup WNS (ps)</th><th scope="col">Hold WNS (ps)</th></tr></thead>
+    <tbody id="stage-metrics"></tbody></table>
+  </details>
+</section>
+<section id="pe"><div class="section-head"><h2>微架构</h2><a href="#cycle">跳到对齐图 ↓</a></div>
+  <div class="scroll">__ARCHITECTURE__</div>
+</section>
+<section id="cycle"><div class="section-head"><h2>cycle 与 ps</h2><div class="toolbar"><a href="#pe">回到微架构 ↑</a>
+  <a id="cycle-pdf" hidden>模块图 PDF</a><button id="export">导出当前 SVG</button></div></div>
+  <div class="scroll"><svg id="timeline" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</section>
+<script type="application/json" id="cycle-data">__DATA__</script>
+<script>__SCRIPT__</script>
+</main></body>
+</html>

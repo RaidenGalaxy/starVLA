@@ -32,6 +32,12 @@
 #ifndef PE_RESPONSE_CREDITS
 #define PE_RESPONSE_CREDITS 0
 #endif
+#ifndef STREAMING_PE
+#define STREAMING_PE 0
+#endif
+#ifndef PE_FEEDBACK_INTERVAL
+#define PE_FEEDBACK_INTERVAL 4
+#endif
 struct Request {
  unsigned fmt,op,mask,ctx,clear,tag;uint64_t a,b;
  std::string expected;unsigned expectedFlags=0;bool hasExpected=false;
@@ -97,7 +103,7 @@ int main(int argc,char**argv){
     unsigned clocks=REGISTERED_CONTEXT_ADMISSION?(phase==0?4*STATE_COMMIT_LATENCY+PE_RESPONSE_CREDITS:2):(phase==0?8:1);
     for(unsigned cycle=0;cycle<clocks;++cycle){
      d.clock=0;d.io_out_ready=0;d.io_in_valid=accepted<target;
-     d.io_in_bits_a=accepted+1;d.io_in_bits_b=2;d.io_in_bits_fmt=4;d.io_in_bits_op=1;
+     d.io_in_bits_a=accepted+1;d.io_in_bits_b=2;d.io_in_bits_fmt=3;d.io_in_bits_op=1;
      d.io_in_bits_mask=1;d.io_in_bits_clear=1;d.io_in_bits_ctx=phase==0?accepted%16:0;
      d.io_in_bits_tag=accepted;d.eval();
      if(d.io_in_valid&&d.io_in_ready)++accepted;
@@ -144,9 +150,9 @@ int main(int argc,char**argv){
    if(FIXED_STATE_COMMIT){
     if(!commitQueue.empty()&&commitQueue.front().due==observations){auto item=commitQueue.front();commitQueue.pop_front();
      state[item.ctx]=item.data;stateFlags[item.ctx]|=item.flags;++commits;}
-   }else if(d.io_out_valid&&d.io_out_ready){unsigned ctx=d.io_out_bits_ctx;
+   }else if(d.io_out_valid&&d.io_out_ready&&!d.io_out_bits_illegal){unsigned ctx=d.io_out_bits_ctx;
     state[ctx]=wideHex(d.io_out_bits_data);stateFlags[ctx]|=d.io_out_bits_flags;++commits;}
-   if(d.io_in_valid&&d.io_in_ready&&d.io_in_bits_clear&&
+   if(d.io_in_valid&&d.io_in_ready&&d.io_in_bits_clear&&d.io_in_bits_fmt!=4&&d.io_in_bits_fmt<10&&
       (!REGISTERED_CONTEXT_ADMISSION||safeAdmissionClear))stateFlags[d.io_in_bits_ctx]=0;
    while(!clearQueue.empty()&&clearQueue.front().due==observations){
     stateFlags[clearQueue.front().ctx]=0;clearQueue.pop_front();}
@@ -177,11 +183,12 @@ int main(int argc,char**argv){
    d.io_seed_valid=0;
   }
   std::mt19937 rng(822);std::size_t sent=0,received=0;std::vector<uint64_t> issue(requests.size());
-  bool held=false;std::string heldData;unsigned heldTag=0,heldFlags=0,heldOverflow=0;
+  bool held=false,heldIllegal=false;std::string heldData;unsigned heldTag=0,heldFlags=0,heldOverflow=0;
   unsigned seedWait=0;
+  std::array<uint64_t,16> nextStreamingIssue{};
   for(uint64_t cycle=0;received<requests.size();++cycle){
    if(cycle>1000+requests.size()*100)throw std::runtime_error("PE timeout");
-   d.clock=0;d.io_out_ready=noStall||(cycle%137>=65 && rng()%4!=0);
+   d.clock=0;d.io_out_ready=STREAMING_PE||noStall||(cycle%137>=65 && rng()%4!=0);
    if(stateStress){d.io_readCtx=(cycle*7)%16;d.io_readEnable=cycle%5!=2;}
    d.io_seed_valid=0;
    bool preload=sent<requests.size()&&requests[sent].hasSeed&&!requests[sent].seeded;
@@ -190,25 +197,31 @@ int main(int argc,char**argv){
     d.io_seed_bits_flags=x.seedFlags;setWide(d.io_seed_bits_data,x.seed);
     x.seeded=true;seedWait=SEED_LATENCY+2;
    }
-   d.io_in_valid=sent<requests.size()&&!preload&&!seedWait;
+   d.io_in_valid=sent<requests.size()&&!preload&&!seedWait&&
+     (!STREAMING_PE||cycle>=nextStreamingIssue.at(requests[sent].ctx));
    if(d.io_in_valid){auto &x=requests[sent];d.io_in_bits_a=x.a;d.io_in_bits_b=x.b;
     d.io_in_bits_fmt=x.fmt;d.io_in_bits_op=x.op;d.io_in_bits_mask=x.mask;
     d.io_in_bits_ctx=x.ctx;d.io_in_bits_clear=x.clear;d.io_in_bits_tag=x.tag;
    }
    d.eval();
    if(held&&(!d.io_out_valid||d.io_out_bits_tag!=heldTag||wideHex(d.io_out_bits_data)!=heldData||
-      d.io_out_bits_flags!=heldFlags||d.io_out_bits_overflow!=heldOverflow))throw std::runtime_error("stalled PE result changed");
+      d.io_out_bits_flags!=heldFlags||d.io_out_bits_overflow!=heldOverflow||bool(d.io_out_bits_illegal)!=heldIllegal))throw std::runtime_error("stalled PE result changed");
    held=d.io_out_valid&&!d.io_out_ready;
-   if(held){heldData=wideHex(d.io_out_bits_data);heldTag=d.io_out_bits_tag;heldFlags=d.io_out_bits_flags;heldOverflow=d.io_out_bits_overflow;}
+   if(held){heldData=wideHex(d.io_out_bits_data);heldTag=d.io_out_bits_tag;heldFlags=d.io_out_bits_flags;heldOverflow=d.io_out_bits_overflow;heldIllegal=d.io_out_bits_illegal;}
    bool accept=d.io_in_valid&&d.io_in_ready;
    if(d.io_out_valid&&d.io_out_ready){
-    if(d.io_out_bits_illegal)throw std::runtime_error("illegal PE operation");
+    const auto& request=requests.at(received);
+    const bool illegal=request.fmt==4||request.fmt>=10||(request.fmt>=5&&request.op>3);
+    if(bool(d.io_out_bits_illegal)!=illegal||d.io_out_bits_tag!=request.tag||d.io_out_bits_ctx!=request.ctx)
+     throw std::runtime_error("unexpected PE response status, tag or context");
+    if(illegal)std::cout<<"E "<<request.tag<<' '<<request.ctx<<'\n';
     std::cout<<"O "<<d.io_out_bits_tag<<' '<<wideHex(d.io_out_bits_data)<<' '
      <<unsigned(d.io_out_bits_flags)<<' '<<d.io_out_bits_overflow<<' '<<issue.at(d.io_out_bits_tag)<<' '<<cycle<<'\n';++received;
     std::cout<<"U "<<d.io_out_bits_tag<<' '<<unsigned(d.io_out_bits_ctx)<<'\n';
    }
    safeAdmissionClear=false;
    if(accept){auto &x=requests[sent];issue.at(x.tag)=cycle;
+    if(STREAMING_PE)nextStreamingIssue.at(x.ctx)=cycle+PE_FEEDBACK_INTERVAL;
     std::cout<<"J "<<x.tag<<' '<<cycle<<'\n';
     // Oracle values predict observable state; they never drive DUT operands
     // or results. Fixed RF commit is independent of external output ready.

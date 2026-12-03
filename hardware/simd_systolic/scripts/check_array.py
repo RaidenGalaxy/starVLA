@@ -4,13 +4,13 @@ from fractions import Fraction
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 from runtime import validated_build,default_build
-from simd_eval.reference import Format,WIDTHS,ACC_WIDTHS,gemm,pack,to_bits
+from simd_eval.reference import COMPUTE_FORMATS, Format,WIDTHS,ACC_WIDTHS,gemm,pack,to_bits
 from simd_eval.cycle_model import mesh_trace_cycles,verify_mesh_cycles
 
 def make_vectors(caps,k=17,pipelined_read=False):
     rows,cols=caps['rows'],caps['cols']
     randomizer=random.Random(318);commands=[];expected={};tag=0;expected_macs=0
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         w=WIDTHS[fmt];aw=ACC_WIDTHS[fmt];lanes=64//w
         for contexts in (1,16):
             m=max(1,rows-1);n=cols*lanes-1 if cols*lanes>1 else 1

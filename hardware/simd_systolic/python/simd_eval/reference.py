@@ -8,6 +8,9 @@ class Format(IntEnum):
     I4=0; I8=1; I16=2; I32=3; I64=4
     F4=5; F8=6; F16=7; BF16=8; F32=9; F64=10
 
+# The wide encodings remain available for writeback and historical references.
+COMPUTE_FORMATS = tuple(fmt for fmt in Format if fmt not in (Format.I64, Format.F64))
+
 class Op(IntEnum):
     MUL=0; MAC=1; ADD=2; SUB=3; AND=4; OR=5; XOR=6; I2F=7
 

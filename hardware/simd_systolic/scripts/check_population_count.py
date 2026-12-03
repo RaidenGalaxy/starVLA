@@ -31,8 +31,7 @@ def check(out,baseline=None,mapped=False):
  assign selected=({5{fmt==0 || fmt==5}} & c16)
   |({5{fmt==1 || fmt==6}} & {1'b0,c8})
   |({5{fmt==2 || fmt==7 || fmt==8}} & {2'b0,c4})
-  |({5{fmt==3 || fmt==9}} & {3'b0,c2})
-  |({5{fmt==4 || fmt==10}} & {4'b0,bits[0]});
+  |({5{fmt==3 || fmt==9}} & {3'b0,c2});
  assign count=enable?selected:5'b0;
 '''
     actual=''.join(f'SimdPopulationCount{n} p{n}(bits[{n-1}:0],c{n});\n'for n in(2,4,8,16))
@@ -82,7 +81,7 @@ sat -set-def-inputs -prove equivalent 1 -verify
     if 'SAT proof finished - no model found: SUCCESS!'not in(out/'proof.log').read_text():
         raise AssertionError('missing successful population-count proof')
     report=dict(passed=True,scope='balanced_event_population_count',formal_all_inputs=True,
-        mask_width=16,format_encodings_checked=16,legal_formats=11,enable_values_checked=2,
+        mask_width=16,format_encodings_checked=16,legal_formats=9,enable_values_checked=2,
         mathematical_overflow_count_checked=True,unchanged_register_boundaries=True,
         overflow_valid_gate_after_count_equivalent=True,
         array_implementation_sha256=sha(ROOT/'src/main/scala/simd/Array.scala'),

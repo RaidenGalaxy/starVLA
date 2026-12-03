@@ -38,6 +38,7 @@ def audit(out, architectures):
             raise ValueError(f'SVG differs from evidence inventory for {name}')
 
     def check(xml):
+        overview = xml.get('data-architecture-view') == 'overview'
         seen_instances, seen_steps, seen_pins, seen_links = [], [], [], []
         rules_used = set()
         rtl_nodes = rtl_edges = 0
@@ -75,10 +76,10 @@ def audit(out, architectures):
                     raise ValueError(f'SVG interactive module missing hardware evidence: {attr}')
         if rules_used - diagram['rules'].keys():
             raise ValueError(f'Unknown SVG evidence anchors: {sorted(rules_used-diagram["rules"].keys())}')
-        exactly(seen_instances,instances.keys(),'gate instances')
-        exactly(seen_steps,steps,'RTL arithmetic details')
-        exactly(seen_pins,pins,'gate pin stubs')
-        exactly(seen_links,links.keys(),'physical gate links')
+        exactly(seen_instances,() if overview else instances.keys(),'gate instances')
+        exactly(seen_steps,() if overview else steps,'RTL arithmetic details')
+        exactly(seen_pins,() if overview else pins,'gate pin stubs')
+        exactly(seen_links,() if overview else links.keys(),'physical gate links')
         return dict(rtl_nodes=rtl_nodes, rtl_edges=rtl_edges, rtl_rules_used=sorted(rules_used))
 
     result = {}
@@ -87,7 +88,7 @@ def audit(out, architectures):
         result[filename] = check(ElementTree.parse(path).getroot())
         result[filename]['sha256'] = sha256(path.read_bytes()).hexdigest()
     primary = result['pe_microarchitecture.svg']
-    control = ElementTree.parse(out/'pe_microarchitecture.svg').getroot()
+    control = ElementTree.parse(out/'pe_microarchitecture_evidence.svg').getroot()
     edge = next(elem for elem in control.iter() if elem.get('data-net'))
     actual = edge.get('data-net')
     edge.set('data-net','incorrect_net')
@@ -122,15 +123,15 @@ def report(out,root,diagram,stats):
     lines = [
         '# TSMC7 streaming F2 PE 图纸核验',
         '',
-        '范围覆盖当前图中的单 PE MAC 数据依赖、lane 0 算术结构与代表性门级片段。'
-        '外框、寄存器横栏与合画布局用于阅读。框间箭头是 RTL 依赖，门级引脚与短连线对应综合网表。',
-        '波形覆盖 INT4/8/16/32/64、FP4/8/16 和 FP64。BF16 扩展和 FP32 直通经 RTL 核对。',
+        '主图按 lane 显示单 PE MAC 的算术模块、位宽和数据依赖。'
+        '离线查看器可展开 lane 0 门级证据，逐项核对综合网表引脚与连线。',
+        '波形覆盖 INT4/8/16/32/64、FP4/8/16、BF16、FP32 和 FP64。',
         '',
         '## 核验结果',
         '',
-        f'- 主图共核对 {stats["rtl_nodes"]} 处 RTL 节点或标注、{stats["rtl_edges"]} 处 RTL 依赖连线，以及 '
-        f'{stats["rtl_detail_nodes"]} 个可点击 RTL 算术子模块。',
-        f'- 网表逐项对应 {stats["gate_instances"]} 个实例、{stats["gate_pin_connections"]} 个引脚和 '
+        f'- 主图共核对 {stats["rtl_nodes"]} 处 RTL 节点或标注、{stats["rtl_edges"]} 处 RTL 依赖连线。',
+        f'- 证据视图包含 {stats["rtl_detail_nodes"]} 个可点击 RTL 算术子模块。'
+        f'网表逐项对应 {stats["gate_instances"]} 个实例、{stats["gate_pin_connections"]} 个引脚和 '
         f'{stats["gate_nets"]} 条实例间连接。合画组仍按精度区分实例 ID、引脚与网名。',
         f'- {len(stats["svg_files"])} 份微架构 SVG 均通过检查。改错网名和删除箭头证据均被检出。',
         f'- 网表 SHA-256 为 {diagram["netlist_sha256"]}。[综合网表]({diagram["netlist"]})',
@@ -145,7 +146,7 @@ def report(out,root,diagram,stats):
         f'已对照 {n["valid_wire"]["driver"]} 与 {n["valid_wire"]["receiver"]}，同用网 {n["valid_wire"]["net"]}。 |',
         '| 整数乘法、符号扩展、累加 | 生成 RTL 逐精度给出乘法、符号扩展与累加。'
         f'五条累加示例的 C[0] 均来自 {n["integer_c_low_bit"]}。'
-        '图上标记各格式取 C 低位。合画折叠已核实门型与引脚连接相同的局部图形。 |',
+        '主图逐格式标出 P、C 和累加结果的位宽。证据视图折叠门型与引脚连接相同的局部图形。 |',
         '| 浮点选择、分类、尾数乘法与对齐 | 经格式与 mask 选择的 A/B/C 进入分类器。24×24 和 53×53 为无符号尾数乘法。'
         '乘积左移两位后与对齐 C 汇入前缀加法，正向进位由有效减法和 sticky 决定。 |',
         '| 正向与反向前缀、规格化与舍入 | 两支分别对应 positive_sum、negative_sum。原始 P₀ 也直接参与最终求和。'

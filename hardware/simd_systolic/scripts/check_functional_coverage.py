@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'python'))
 from runtime import validated_build
-from simd_eval.reference import Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,operate,pack,to_bits
+from simd_eval.reference import COMPUTE_FORMATS, Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,operate,pack,to_bits
 from simd_eval.functional_coverage import FunctionalCoverage,numerical_bins,mask_bins
 
 
@@ -44,11 +44,11 @@ def vectors():
         result=operate(a,b,acc,fmt,op,mask);state[ctx]=result[0]
         requests.append(dict(fmt=int(fmt),op=int(op),a=a,b=b,mask=mask,ctx=ctx,
                              acc=acc,clear=clear,preload=preload,expected=result,labels=list(labels)))
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         w,aw=WIDTHS[fmt],ACC_WIDTHS[fmt];lanes=64//w
         a=pack([to_bits(1,fmt)if fmt>=Format.F4 else 3]*lanes,w)
         b=pack([to_bits(-.5,fmt)if fmt>=Format.F4 else 2]*lanes,w)
-        dst=Format.F64 if fmt==Format.F64 else Format.F32
+        dst=Format.F32
         acc=pack([to_bits(.25,dst)if fmt>=Format.F4 else 7]*lanes,aw)
         for op in range(8 if fmt<Format.F4 else 4):
             for ctx in range(16):emit(fmt,op,a,b,ctx=ctx,initial=acc)
@@ -69,16 +69,16 @@ def vectors():
             emit(Format.I4,Op.MAC,pack([(a+3*i)&15 for i in range(16)],4),
                  pack([(b+5*i)&15 for i in range(16)],4),clear=True,preload=False)
             requests[-1]['pair_sweep']=True
-    for fmt in list(Format)[:5]:
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt < Format.F4):
         w,aw=WIDTHS[fmt],ACC_WIDTHS[fmt];lanes=64//w
         for negative in (False,True):
             initial=1<<(aw-1)if negative else(1<<(aw-1))-1
             a=(1<<w)-1 if negative else 1
             emit(fmt,Op.MAC,pack([a]*lanes,w),pack([1]*lanes,w),
                  initial=pack([initial]*lanes,aw),labels=[f'overflow/{fmt.name}/{"negative"if negative else"positive"}'])
-    for fmt in list(Format)[5:]:
+    for fmt in (fmt for fmt in COMPUTE_FORMATS if fmt >= Format.F4):
         w,aw=WIDTHS[fmt],ACC_WIDTHS[fmt];lanes=64//w
-        dst=Format.F64 if fmt==Format.F64 else Format.F32
+        dst=Format.F32
         one=to_bits(1,fmt);zero=0;minus=to_bits(-1,fmt)
         e,m=ENCODINGS[dst];inf=((1<<e)-1)<<m
         def floating(a,b,acc=0,category=None):
@@ -88,7 +88,7 @@ def vectors():
         floating(1<<(w-1),one,1<<(aw-1),category='negative_zero')
         floating(1,one,category='subnormal')
         floating(one,one,to_bits(-1,dst),category='cancellation')
-        exponent=53 if fmt==Format.F64 else 24
+        exponent=24
         floating(one,one,to_bits(1<<exponent,dst),category='tie_even')
         floating(one,one,to_bits((1<<exponent)+2,dst),category='tie_odd')
         floating(one,one,inf|1,category='acc_nan')
@@ -96,14 +96,13 @@ def vectors():
             se,sm=ENCODINGS[fmt];source_inf=((1<<se)-1)<<sm
             floating(source_inf|1,one,category='input_nan')
             floating(source_inf,one,category='input_inf')
-        if fmt in (Format.BF16,Format.F32,Format.F64):
+        if fmt in (Format.BF16,Format.F32):
             floating(source_inf-1,to_bits(2,fmt))
             floating(1,1 if fmt==Format.BF16 else to_bits(.5,fmt))
-    for fmt in (Format.I32,Format.I64):
-        w=WIDTHS[fmt];lanes=64//w;a=pack([1<<(w-1)]*lanes,w)
-        for k in range(17):
-            emit(fmt,Op.MAC,a,a,ctx=0,clear=k==0,preload=False)
-            requests[-1]['wide_chain']=True
+    fmt=Format.I32;w=WIDTHS[fmt];lanes=64//w;a=pack([1<<(w-1)]*lanes,w)
+    for k in range(17):
+        emit(fmt,Op.MAC,a,a,ctx=0,clear=k==0,preload=False)
+        requests[-1]['wide_chain']=True
     return requests
 
 
@@ -113,11 +112,11 @@ def observed_bins(q):
     ids.extend(f'mask/{fmt.name}/{name}'for name,value in mask_bins(lanes).items()if value==(q['mask']&((1<<lanes)-1)))
     if fmt==Format.I4 and q['op']==int(Op.MAC):
         ids.extend(f'int4/{lane}/{q["a"]>>(4*lane)&15}/{q["b"]>>(4*lane)&15}'for lane in range(16)if q['mask']>>lane&1)
-    if fmt in(Format.I32,Format.I64)and q['op']==int(Op.MAC):
+    if fmt==Format.I32 and q['op']==int(Op.MAC):
         aw=ACC_WIDTHS[fmt]
         if (q['expected'][0]&((1<<aw)-1)).bit_length()>2*WIDTHS[fmt]and not(q['expected'][0]>>(aw-1)&1):ids.append(f'wide/{fmt.name}')
     if fmt>=Format.F4:
-        for flag,bit in [('NV',16),('NX',1)]+([('OF',4),('UF',2)]if fmt in(Format.BF16,Format.F32,Format.F64)else[]):
+        for flag,bit in [('NV',16),('NX',1)]+([('OF',4),('UF',2)]if fmt in(Format.BF16,Format.F32)else[]):
             if q['expected'][1]&bit:ids.append(f'flag/{fmt.name}/{flag}')
     return ids+q['labels']
 

@@ -162,7 +162,7 @@ class Simulation {
     }
    }
    if(d.io_done_valid&&d.io_done_ready){
-    if(bool(d.io_done_bits_error)!=expectedFailure)throw std::runtime_error("GEMM error status disagrees with injected memory fault");
+    if(bool(d.io_done_bits_error)!=expectedFailure)throw std::runtime_error("unexpected GEMM completion error status");
     if(expectedFailure)std::cout<<"F "<<d.io_done_bits_tag<<" 1\n";
     expectedFailure=false;
     ++commandCount;submitted=now;
@@ -363,6 +363,10 @@ int main(int argc,char**argv){
        }
       }
      }
+    }
+    if(x.fmt==4||x.fmt>=10){
+     if(s.expectedFailure||kind!='G')throw std::runtime_error("invalid compute format test requires a blocking descriptor");
+     s.expectedFailure=true;
     }
     s.command(x,kind=='G');
    }else throw std::runtime_error("unknown trace command");

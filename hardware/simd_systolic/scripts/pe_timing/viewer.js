@@ -101,8 +101,245 @@ function update() {
   fillSelect("transaction",c.transactions.map((t,i)=>[String(i),t.transaction_label+" · ctx "+t.ctx]),"0");
   draw();
 }
-function architecture(svg, activeBranch, variant) {
+function architectureOverview(svg, fmt) {
+  const activeBranch=branchOf(fmt);
+  const w=1528,h=1018,first=520,second=792,railHeight=32;
+  startSvg(svg,w,h,"TSMC7 Streaming F2 PE · MAC 数据通路");
+  svg.dataset.architectureView="overview";
+  txt(svg,30,34,"TSMC7 Streaming PE · MAC 微架构",{"font-size":23,"font-weight":720});
+  txt(svg,1490,34,"F2 · 单 lane 数据通路",{"font-size":13,"text-anchor":"end",fill:"#555"});
+  const defs=node(svg,"defs");
+  for (const [id,color] of [["data",fig2.ink],["control",fig2.clock],["exception",fig2.exponent.stroke]]) {
+    const marker=node(defs,"marker",{id:"pe-"+id,viewBox:"0 0 8 8",refX:7,refY:4,
+      markerWidth:5,markerHeight:5,orient:"auto"});
+    node(marker,"path",{d:"M0 0 L8 4 L0 8 Z",fill:color,"data-presentation":"arrowhead-glyph"});
+  }
+
+  function flow(d,rule,type="data",target=null) {
+    const control=type==="control",exception=type==="exception";
+    const color=control?fig2.clock:exception?fig2.exponent.stroke:fig2.ink;
+    const path=node(svg,"path",{d,fill:"none",stroke:color,"stroke-width":type==="feedback"?1.55:1.12,
+      "stroke-dasharray":control?"4 3":exception?"6 3":"none",
+      "marker-end":"url(#pe-"+(type==="feedback"?"data":type)+")",...rtlFlow(rule)});
+    evidenceTitle(path,rule);
+    if (target) {
+      path.dataset.cycleTarget=target;
+      path.setAttribute("aria-label","定位 累加反馈 C");
+      bindAlignedElement(path,()=>target);
+    }
+    return path;
+  }
+
+  const visible=new Map();
+  function block(id,x,y,width,height,lines,options={}) {
+    const {color=fig2.neutral,shape="box",rule,selectedFormat=null,branch="common",heading=false,
+      cycleLabel=lines[0]}=options;
+    const logicalId=id?.split(":").at(-1);
+    const evidence=rule??moduleEvidence(logicalId,branch);
+    const active=(branch==="common"||branch===activeBranch)&&(!selectedFormat||fmt===selectedFormat);
+    const selected=id&&id===selectedCycle&&active;
+    const g=id?interactive(svg,{id:logicalId,label:lines[0]},()=>pickCycle(id),id,active):node(svg,"g");
+    if (id) {
+      visible.set(id,{element:g,label:cycleLabel,x,y,tone:typeof color==="string"?null:color});
+      g.setAttribute("aria-pressed",String(!!selected));
+    }
+    g.dataset.rtlNode=evidence;
+    g.dataset.shape=shape;
+    evidenceTitle(g,evidence);
+    const tone=typeof color==="string"?{fill:color,stroke:"#aaa198"}:color;
+    const attrs={fill:tone.fill,stroke:selected?fig2.ink:tone.stroke,"stroke-width":selected?2.3:1};
+    if (shape==="mux") {
+      node(g,"polygon",{points:[x+","+y,(x+width)+","+y,(x+width-10)+","+(y+height),
+        (x+10)+","+(y+height)].join(" "),...attrs});
+    } else {
+      node(g,"rect",{x,y,width,height,rx:shape==="reg"?0:5,...attrs});
+    }
+    const lineHeight=16;
+    const baseline=heading?y+26:y+height/2-(lines.length-1)*lineHeight/2+4;
+    for (const [i,line] of lines.entries()) txt(g,x+width/2,baseline+i*lineHeight,line,
+      {"text-anchor":"middle","font-size":i?11:width<105?11:13,"font-weight":i?400:650,fill:i?"#423b35":"#171310"});
+    return g;
+  }
+  function label(x,y,value,rule,extra={}) {
+    txt(svg,x,y,value,{"font-size":11,fill:"#504840","data-rtl-node":rule,...extra});
+  }
+  function integerTile(format,id,x,y,lines,tone,rule) {
+    const tile=block(null,x,y,92,68,lines,{rule,color:fmt===format?tone:fig2.neutral});
+    tile.setAttribute("role","button");
+    tile.setAttribute("tabindex","0");
+    tile.setAttribute("aria-label",names[format]+" "+(id==="int_mul"?"有符号乘法":"符号扩展与累加"));
+    tile.setAttribute("aria-pressed",String(fmt===format && selectedCycle==="int:"+id));
+    tile.dataset.overviewIntegerTile=id+":"+format;
+    const select=()=>{
+      $("format").value=format;
+      selection=id;
+      selectedCycle="int:"+id;
+      update();
+      svg.querySelector('[data-overview-integer-tile="'+id+':'+format+'"]').focus({preventScroll:true});
+    };
+    tile.addEventListener("click",select);
+    tile.addEventListener("keydown",event=>{
+      if (event.key==="Enter" || event.key===" ") {
+        event.preventDefault();
+        select();
+      }
+    });
+  }
+
+  for (const y of [first,second]) {
+    node(svg,"rect",{x:29,y,width:1459,height:railHeight,fill:fig2.register.fill,stroke:fig2.ink,
+      "data-register-boundary":""});
+    node(svg,"path",{d:"M30 "+(y+6)+" l14 10 -14 10 Z",fill:fig2.clock,stroke:fig2.ink,
+      "data-presentation":"clock-glyph"});
+  }
+
+  const intPaths=Object.entries(data.groups).filter(([,group])=>group.signed)
+    .map(([format,group],i)=>({format,group,x:174+i*106}));
+  const floats=[["fp32",758,24],["fp64",1128,53]];
+  const titles=[["int",174,"整数 MAC"],["fp32",758,"FP32 FMA 核"],["fp64",1128,"FP64 FMA 核"]];
+  for (const [branch,x,title] of titles) {
+    const g=node(svg,"g",{"data-branch":branch,"data-active":String(branch===activeBranch)});
+    txt(g,x,139,title,{"font-size":17,"font-weight":700});
+  }
+
+  flow("M 631 91 V 108 H 441 V 170","int_operands");
+  flow("M 631 108 H 902 V 170","fp32_input");
+  flow("M 902 108 H 1280 V 170","fp64_input");
+  flow("M 890 72 H 1050","context","control");
+  flow("M 370 74 H 91 V 169","pending","control");
+  flow("M 91 139 H 23 V 505 H 91 V 520","valid","control");
+  flow("M 91 552 V 645","valid","control");
+  flow("M 91 677 V 792","valid","control");
+  flow("M 62 552 H 40 V 768 H 62 V 792","metadata","control");
+  flow("M 91 824 V 848 H 571 V 868","metadata","control");
+  label(36,736,"fmt / ctx / mask","metadata");
+  label(111,839,"延迟元数据 / 原 C","metadata");
+
+  flow("M 1373 91 V 156 H 710 V 501 H 241 V 520","context");
+  flow("M 1373 156 H 1406 V 170","fp_c_input");
+  flow("M 1036 156 V 170","fp_c_input");
+  label(719,151,"C · 按各格式取 lane 位段","context");
+
+  for (const {format,x} of intPaths) {
+    const center=x+50;
+    flow("M "+center+" 212 V 232","int_operands");
+    flow("M "+center+" 361 V 520","int_mul");
+    if (format!=="I4") flow("M "+(center+17)+" 501 V 520","int_mul");
+    flow("M "+center+" 552 V 616","int_acc");
+    flow("M "+center+" 743 V 792","int_acc");
+    flow("M "+center+" 824 V 855 H 695 V 868","int_mask");
+  }
+  label(178,479,"P · 有符号乘积","int_mul");
+  label(708,496,"C · 原累加值","context",{"text-anchor":"end"});
+
+  for (const [branch,x,p] of floats) {
+    const wide=branch==="fp64";
+    const key=id=>branch+":"+id;
+    const cx=x+127;
+    const bus=x+291;
+    flow("M "+(x+82)+" 216 V 242","fp_class");
+    flow("M "+(x+278)+" 216 V 229 H "+(x+220)+" V 242","fp_class");
+    flow("M "+(x+62)+" 280 V 306","fp_product");
+    flow("M "+(x+190)+" 280 V 306","fp_align");
+    flow("M "+(x+62)+" 365 V 392","fp_shift");
+    flow("M "+(x+190)+" 365 V 392","fp_addend");
+    flow("M "+(x+244)+" 263 H "+bus+" V 306","fp_special","exception");
+    flow("M "+bus+" 365 V 520","fp_special","exception");
+    flow("M "+cx+" 458 V 472","fp_sum_select");
+    flow("M "+cx+" 501 V 520","fp_mid");
+    flow("M "+cx+" 552 V 578","fp_lzc");
+    flow("M "+(x+210)+" 552 H "+(x+261)+" V 650 H "+(x+245),"fp_norm");
+    flow("M "+cx+" 616 V 629","fp_norm");
+    flow("M "+cx+" 672 V 684","fp_round");
+    flow("M "+cx+" 727 V 744","fp_regular");
+    flow("M "+bus+" 552 V 762 H "+(x+245),"fp_special_mux","exception");
+    flow("M "+cx+" 778 V 792","fp_result_reg");
+    flow("M "+cx+" 824 V 855 H "+(wide?900:788)+" V 868","result");
+    label(x+10,383,"P << 2","fp_shift");
+    label(x+244,383,"C / cin","fp_addend",{"text-anchor":"end"});
+
+    const b=(id,dx,y,width,height,lines,options={})=>block(key(id),x+dx,y,width,height,lines,{branch,...options});
+    b("expand",0,170,206,46,wide?["FP64 A/B 选择","FP64 · 1 lane"]:
+      ["低精度扩展 / FP32 直通","FP4 E2M1 · FP8 E5M2 · FP16 · BF16","16 / 8 / 4 / 4 / 2 lanes"],
+      {shape:"mux"});
+    b("fp_c_input",218,170,119,46,["C 选择",(wide?64:32)+" 位 · fmt / mask"],{shape:"mux"});
+    b("fp_class",0,242,244,38,["A / B / C 分类、解包","符号 / 指数 / 含隐藏位的尾数"]);
+    b("fp_product",0,306,126,59,["尾数乘法",p+" × "+p+" → "+2*p+" 位","无符号"],
+      {color:fig2.arithmetic,shape:"mul",cycleLabel:"尾数乘法 · "+p+" × "+p+" → "+2*p+" 位"});
+    b("fp_align",136,306,118,59,["指数差与 C 对齐","C 尾数右移","丢弃位归约 sticky"],{color:fig2.exponent});
+    b("fp_special",264,306,73,59,["特殊值判定","NaN / Inf","结果与状态"],{color:fig2.exponent});
+    b("fp_sum",0,392,254,66,[(3*p+4)+" 位并行前缀加法 × 2",
+      "正向 P ± C  ｜  反向 C − P","P/G 生成 → 并行前缀 → 进位与和"],{color:fig2.arithmetic,shape:"add"});
+    b("fp_sum_select",0,472,254,29,["异号且正向无进位时选反向差"],{shape:"mux",cycleLabel:"前缀加法结果选择"});
+    b("s1",0,first,254,railHeight,["FMA 中间寄存器 · 和 / 符号 / 指数 / sticky"],
+      {shape:"reg",color:fig2.register,cycleLabel:"FMA 中间寄存器"});
+    b("fp_special_reg",264,first,73,railHeight,["结果 / 状态"],
+      {shape:"reg",color:fig2.register,cycleLabel:"特殊值结果 / 状态寄存器"});
+    b("fp_lzc",10,578,234,38,[(2*p+3)+" 位前导零检测"],{color:fig2.arithmetic});
+    b("fp_norm",10,629,234,43,["规格化移位与指数修正","更新尾数与 sticky"],{color:fig2.exponent});
+    b("fp_round",10,684,234,43,["RNE 舍入","判定后对 "+(wide?63:31)+" 位指数/尾数字段条件加一"],{color:fig2.arithmetic});
+    b("fp_round_select",10,744,235,34,["常规结果 / 特殊值与状态选择"],{shape:"mux"});
+    b("s2",10,second,234,railHeight,[(wide?"FP64":"FP32")+" 结果 / 状态寄存器"],
+      {shape:"reg",color:fig2.register});
+  }
+
+  flow("M 747 911 V 922","write_mux");
+  flow("M 489 941 H 601","seed");
+  flow("M 871 941 H 931","commit");
+  flow("M 1166 941 H 1498 V 72 H 1390","context","feedback","feedback");
+  label(1485,921,"累加反馈 C","context",{"text-anchor":"end"});
+
+  block("input",370,53,520,38,["A / B 操作数　·　fmt / mask　·　ctx / clear / valid"]);
+  block("context",1050,53,340,38,["ctx 读取 C · clear 或未初始化时置零"],{shape:"mux",cycleLabel:"上下文 C 读取 / 清零"});
+  block("pending",33,169,116,51,["上下文 pending","发射置位 / 提交清除"],{shape:"reg",color:fig2.register});
+  block("s1_valid",49,first,99,railHeight,["valid / 元数据"],
+    {shape:"reg",color:fig2.register,cycleLabel:"第一级 valid / 元数据"});
+  block("valid_wire",49,645,99,32,["valid 直连"]);
+  block("s2_valid",49,second,99,railHeight,["valid / 元数据"],
+    {shape:"reg",color:fig2.register,cycleLabel:"第二级 valid / 元数据"});
+
+  block("int:int_operands",174,170,530,42,["按格式取 A / B 位段 · 由 lane mask 使能"],
+    {rule:"int_operands",branch:"int",cycleLabel:"整数 A / B 位段选择"});
+  block("int:int_mul",174,232,530,129,["有符号乘法"],
+    {rule:"int_mul",branch:"int",color:fig2.arithmetic,shape:"mul",heading:true});
+  block("int:int_add",174,616,530,127,["符号扩展后累加 · P + C"],
+    {rule:"int_acc",branch:"int",color:fig2.integerAdd,shape:"add",heading:true});
+  for (const {format,group,x} of intPaths) {
+    const label=names[format];
+    const p=group.product_bits, width=group.accumulation.width;
+    const branch="int", selectedFormat=format;
+    integerTile(format,"int_mul",x+4,275,[label,group.lanes+" lane",group.operand_bits+" × "+group.operand_bits+" → "+p+" 位"],
+      fig2.arithmetic.fill,"int_mul");
+    block("int:"+format+":s1",x+1,first,101,railHeight,["P "+p+" / C "+(width-1)+" 位"],
+      {shape:"reg",color:fig2.register,branch,selectedFormat,cycleLabel:"乘积 / C 寄存器 · P "+p+" / C "+(width-1)+" 位"});
+    integerTile(format,"int_add",x+4,658,[label,"P / C 符号扩展",width+" 位累加"],fig2.integerAdd.fill,"int_acc");
+    block("int:"+format+":s2",x+1,second,101,railHeight,[width+" 位结果"],
+      {shape:"reg",color:fig2.register,branch,selectedFormat,cycleLabel:"整数结果寄存器 · "+width+" 位"});
+  }
+  block("result",533,868,429,43,["按 fmt / mask 选择结果、浮点 flags 与整数 overflow",
+    "屏蔽 lane 回传原 C · 整数溢出取结果最高两位异或"],{shape:"mux",cycleLabel:"结果 / flags / overflow 选择"});
+  block("seed",368,922,121,38,["seed / ctx"]);
+  block("write_mux",601,922,270,38,["写回选择 · 提交或 seed"],{shape:"mux"});
+  block("commit",931,922,235,38,["上下文状态 · 16 × 512 位","累加值 / sticky flags / initialized"],
+    {shape:"reg",color:fig2.register,cycleLabel:"上下文状态写回"});
+  visible.set("feedback",{element:svg.querySelector('[data-cycle-target="feedback"]'),label:"累加反馈 C",x:1488,y:941});
+
+  const legend=[
+    [32,"算术",fig2.arithmetic],[141,"指数 / 特殊值",fig2.exponent],
+    [287,"整数累加",fig2.integerAdd],[408,"寄存器边界",fig2.register],
+  ];
+  for (const [x,name,tone] of legend) {
+    node(svg,"rect",{x,y:986,width:15,height:10,...tone});
+    txt(svg,x+21,996,name,{"font-size":11});
+  }
+  txt(svg,560,996,"实线 数据 / 反馈　·　灰色虚线 元数据　·　红色虚线 特殊值旁路",{"font-size":11,fill:"#504840"});
+  txt(svg,1488,996,"TSMC7 综合后 · RTL 数据依赖",{"text-anchor":"end","font-size":11,fill:"#504840"});
+  return visible;
+}
+
+function detailedArchitecture(svg, activeBranch, variant) {
   startSvg(svg,1970,1400,"TSMC7 Streaming F2 PE · MAC 数据通路");
+  svg.dataset.architectureView="detail";
   txt(svg,28,29,"TSMC7 streaming F2 PE · MAC · lane 0",{"font-size":19,"font-weight":700});
   txt(svg,1940,29,"当前波形 · "+variant,{"font-size":14,"text-anchor":"end"});
   const branches = [
@@ -223,7 +460,8 @@ function architecture(svg, activeBranch, variant) {
   }
 
   route("M 1287.5 84 V 95 H 175 V 218","int:int_mul","int_operands");
-  txt(svg,185,206,"A / B 位段 · 格式与 lane mask",{"font-size":12,"data-rtl-node":"int_operands"});
+  txt(svg,185,206,"A / B 位段 · 格式与 lane mask",{"font-size":12,"data-rtl-node":"int_operands",
+    "data-cycle-structure":"int:int_operands","data-cycle-branch":"int","aria-label":"整数 A / B 位段选择"});
   route("M 1223.5 84 V 133","fp32:expand","fp32_input");
   route("M 1287.5 95 H 1648.5 V 133","fp64:expand","fp64_input");
   route("M 1450 67.5 H 1701","context","context","control");
@@ -713,8 +951,82 @@ function pickCycle(id,focus=false) {
   }
   if (focus) cycleIndex.get(id)?.element.focus({preventScroll:true});
 }
+let detailedIndex;
+function drawArchitecture(fmt) {
+  const svg=$("architecture");
+  if ($("architecture-detail").checked) {
+    detailedArchitecture(svg,branchOf(fmt),names[fmt]);
+    return alignArchitecture(svg);
+  }
+  if (!detailedIndex) {
+    const evidenceSvg=document.createElementNS(ns,"svg");
+    detailedArchitecture(evidenceSvg,branchOf(fmt),names[fmt]);
+    detailedIndex=alignArchitecture(evidenceSvg);
+  }
+  const visible=architectureOverview(svg,fmt);
+  function findVisible(item) {
+    for (let entry=item;entry;entry=detailedIndex.get(entry.parent)) {
+      if (visible.has(entry.id)) return entry.id;
+    }
+  }
+  const index=new Map();
+  for (const [id,item] of detailedIndex) {
+    const overviewId=findVisible(item);
+    const element=visible.get(overviewId)?.element;
+    const overview=visible.get(id);
+    index.set(id,{...item,overviewId,overview,element});
+    if (id===selectedCycle && element) {
+      element.classList.add("cycle-highlight");
+      element.setAttribute("aria-pressed","true");
+    }
+  }
+  return index;
+}
 function exportedCycleIndex() {
-  return [...cycleIndex.values()].map(({element,...entry})=>entry);
+  return [...cycleIndex.values()].map(({element,overview,overviewId,...entry})=>entry);
+}
+function cycleItems(fmt,rank) {
+  const expanded=$("architecture-detail").checked;
+  const showInactive=$("cycle-inactive").checked;
+  const showLinks=$("cycle-links").checked;
+  return [...cycleIndex.values()].filter(item=>{
+    const active=showInactive||applies(item,fmt);
+    if (!expanded) return active&&item.overview;
+    return (active&&(showLinks||item.kind==="module"))||item.id===selectedCycle;
+  }).sort(expanded?(a,b)=>rank(a)-rank(b):
+    (a,b)=>a.overview.y-b.overview.y||a.overview.x-b.overview.x);
+}
+function cycleLabel(item,row,fmt) {
+  if (item.overview) {
+    if (!applies(item,fmt)) {
+      const branch=item.format?names[item.format]:{int:"整数",fp32:"FP32 FMA",fp64:"FP64 FMA"}[item.branch];
+      return branch+" · "+item.overview.label;
+    }
+    const group=item.branch==="int"&&fmt.startsWith("I")?arithmeticFor(fmt):null;
+    if (group&&item.measurement==="int_mul") return "有符号乘法 · "+group.operand_bits+" × "+group.operand_bits+" → "+group.product_bits+" 位";
+    if (group&&item.measurement==="int_add") return "符号扩展后累加 · "+group.accumulation.width+" 位 P + C";
+    return item.overview.label;
+  }
+  return row?displayLabel(row.id,row.label):item.label;
+}
+function cycleSelected(item) {
+  const selected=cycleIndex.get(selectedCycle);
+  return item.id===(selected?.overviewId??selectedCycle);
+}
+function missingCycleSample(item) {
+  if (item.id==="int:int_operands") return "并入有符号乘法窗口";
+  if (item.kind==="path") return "RTL 依赖 · 见端点";
+  if (item.measurement==="feedback") return "本上下文未保持选中";
+  return item.measurement?"当前事务无对应采样":"端点未保留";
+}
+function cycleRowLabel(g,item,label,x,y,active) {
+  const tone=item.overview?.tone;
+  if (tone) node(g,"rect",{x,y:y-8,width:8,height:8,rx:1,fill:tone.fill,stroke:tone.stroke,"stroke-width":.75});
+  txt(g,x+(item.overview?15:0),y,(item.kind==="module"?"":"↳ ")+label,
+    {"font-size":11,fill:active?"#171717":"#666"});
+}
+function cycleTone(item) {
+  return item.overview?(item.overview.tone??moduleTone("")):moduleTone(item.measurement??"");
 }
 function rowStatus(row) {
   const flags=row?.flags??[];
@@ -739,26 +1051,25 @@ function timeline(svg,t,run,fmt) {
     const parent=rowsById.get(cycleIndex.get(item.parent)?.measurement);
     return observed?.order ?? (parent?parent.order+.5:1000);
   };
-  const items=[...cycleIndex.values()]
-    .filter(item=>(($("cycle-inactive").checked||applies(item,fmt))&&
-      ($("cycle-links").checked||item.kind==="module"))||item.id===selectedCycle)
-    .sort((a,b)=>rowOrder(a)-rowOrder(b));
+  const items=cycleItems(fmt,rowOrder);
+  const expanded=$("architecture-detail").checked;
   const period=run.period_ps,right=967,left=359,w=1310;
   const last=Math.max(3.22,...t.rows.flatMap(r=>[(r.stable_ps-origin)/period,
       r.late_span_ps?(r.late_span_ps[1]-origin)/period:0]));
   const h=166+items.length*27, at=ps=>left+(ps-origin)/period/last*(right-left);
-  startSvg(svg,w,h,"PE 模块与通路 cycle 对齐图");
-  txt(svg,13,24,"PE 模块与通路 cycle 对齐图",{"font-size":20,"font-weight":700});
+  const title=expanded?"PE cycle 对齐图 · 门级证据":"PE 模块 cycle 对齐图";
+  startSvg(svg,w,h,title);
+  txt(svg,13,24,title,{"font-size":20,"font-weight":700});
   txt(svg,w-17,25,run.corner+" · "+run.delay_column+" · "+names[fmt]+" · lane 0 · "+period+" ps / cycle",
     {"text-anchor":"end","font-size":13});
-  txt(svg,13,48,"TSMC7 布局前 VCS/SDF · 浅底为寄存器驻留 · 实线为波形观测 · 红色为晚到或失败",{"font-size":12});
+  txt(svg,13,48,"TSMC7 布局前 VCS/SDF · 灰条为寄存器驻留 · 实测传播沿用模块配色 · 晚到与违例有文字标记",{"font-size":12});
   const eventLine=[[launch,"驱动"],[accept,"接收 / 捕获 1"],[second,"捕获 2"],[commit,"提交"],[reset,"复位"]]
     .filter(([time])=>time!==null).map(([time,label])=>label+" "+((time-origin)/period).toFixed(3)+"c");
   if (valid!==null) eventLine.push(t.trace.output_valid_continuous?"输出 valid 持续有效":
     "结果 valid "+((valid-origin)/period).toFixed(3)+"c");
   if (t.same_ctx_issue_cycles!==undefined) eventLine.push("同 ctx 发射间隔 "+t.same_ctx_issue_cycles+"c");
   txt(svg,13,71,eventLine.join("   ·   "),{"font-size":12,fill:"#333"});
-  txt(svg,13,101,"模块 / 通路",{"font-weight":700});
+  txt(svg,13,101,expanded?"模块 / 通路":"微架构模块",{"font-weight":700});
   txt(svg,right+14,101,"周期占用 / 观测延迟",{"font-weight":700});
   for (let k=0;k<=Math.floor(last);k++) {
     const x=at(origin+k*period);
@@ -767,9 +1078,9 @@ function timeline(svg,t,run,fmt) {
   }
   for (const [i,item] of items.entries()) {
     const active=applies(item,fmt), measured=active?rowsById.get(item.measurement):null;
-    const y=126+i*27, mid=y+13, tone=moduleTone(item.measurement??"");
-    const label=measured?displayLabel(measured.id,measured.label):item.label;
-    const selected=item.id===selectedCycle;
+    const y=126+i*27, mid=y+13, tone=cycleTone(item);
+    const label=cycleLabel(item,measured,fmt);
+    const selected=cycleSelected(item);
     const g=interactive(svg,{id:item.measurement??item.id,label},()=>pickCycle(item.id),
       active&&item.kind==="module"&&item.measurement?item.measurement:item.id,active);
     g.dataset.cycleRow=item.id;
@@ -779,8 +1090,7 @@ function timeline(svg,t,run,fmt) {
       const x=at(origin+k*period);
       node(g,"line",{x1:x,x2:x,y1:y,y2:y+25,stroke:"#c7c7c7","stroke-dasharray":"3 3"});
     }
-    txt(g,item.parent?27:13,mid+4,(item.kind==="module"?"":"↳ ")+label,
-      {"font-size":11,fill:active?"#171717":"#666"});
+    cycleRowLabel(g,item,label,item.parent?27:13,mid+4,active);
     const blocked=measured?.flags.some(f=>["masked_lane","interrupted","bypassed","no_commit"].includes(f));
     let metrics="";
     if (active&&measured&&!blocked) {
@@ -813,7 +1123,7 @@ function timeline(svg,t,run,fmt) {
       }
     }
     if (!metrics) metrics=!active?"当前精度未参与":
-      measured?rowStatus(measured):item.kind==="path"?"RTL 依赖 · 见端点":item.measurement?"当前事务无对应采样":"端点未保留";
+      measured?rowStatus(measured):missingCycleSample(item);
     const violation=measured?.timing_checks?.length;
     if (measured?.capture_coincident_ps!=null) metrics+=" · 沿上变化";
     if (violation) metrics+=" · 违例 "+violation;
@@ -826,7 +1136,7 @@ function timeline(svg,t,run,fmt) {
       "pointer-events":"none"});
   }
   const status=t.aborted?"复位中断":t.numeric_match?"事务校验通过":"事务数值校验失败";
-  txt(svg,13,h-31,"各窗口内组合活动时间并集  "+t.trace.observed_activity_cycles.map(c=>c.toFixed(3)+"c").join(" / "),
+  txt(svg,13,h-31,"各窗口内全部探针的组合活动并集  "+t.trace.observed_activity_cycles.map(c=>c.toFixed(3)+"c").join(" / "),
     {"font-size":11,fill:"#333"});
   txt(svg,13,h-12,status+" · 关联 VCS 违例 "+t.timing_violations.length+" 条 · 全局 setup "+run.setup_ps.toFixed(2)+
     " ps / hold "+run.hold_ps.toFixed(2)+" ps",{"font-size":12,fill:t.numeric_match?"#333":"#a02e29"});
@@ -845,10 +1155,8 @@ function pairTimeline(svg,c,run) {
     const parent=cycleIndex.get(item.parent);
     return maps.map(rows=>rows.get(parent?.measurement)?.order).find(v=>v!==undefined)??1000;
   };
-  const items=[...cycleIndex.values()]
-    .filter(item=>(($("cycle-inactive").checked||applies(item,fmt))&&
-      ($("cycle-links").checked||item.kind==="module"))||item.id===selectedCycle)
-    .sort((a,b)=>rank(a)-rank(b));
+  const items=cycleItems(fmt,rank);
+  const expanded=$("architecture-detail").checked;
   const w=1510,left=326,right=1092,top=266,rowHeight=44,h=top+items.length*rowHeight+74;
   const last=Math.max(4.28,...txs.flatMap(t=>t.rows.map(r=>((r.stable_ps??origin)-origin)/period)));
   const at=ps=>left+(ps-origin)/period/last*(right-left);
@@ -903,25 +1211,21 @@ function pairTimeline(svg,c,run) {
   for (const [j,tx] of txs.entries()) txt(svg,13,203+j*21,tx.transaction_label+
     "  注入 "+cycle(tx.trace.launch_ps)+" → 捕获 "+cycle(tx.trace.first_capture_ps)+
     " / "+cycle(tx.trace.second_capture_ps)+" → 提交 "+cycle(tx.trace.commit_ps),{"font-size":12});
-  txt(svg,13,251,"模块 / 通路 · 每行各含 T1、T2",{"font-size":13,"font-weight":700});
+  txt(svg,13,251,(expanded?"模块 / 通路":"微架构模块")+" · 每行各含 T1、T2",{"font-size":13,"font-weight":700});
   txt(svg,right+16,251,"每笔实测驻留 / 传播 / 状态",{"font-size":13,"font-weight":700});
 
   const hidden=new Set(["masked_lane","interrupted","bypassed","no_commit","transaction_mismatch"]);
   for (const [i,item] of items.entries()) {
-    const y=top+i*rowHeight,active=applies(item,fmt),tone=moduleTone(item.measurement??"");
+    const y=top+i*rowHeight,active=applies(item,fmt),tone=cycleTone(item);
     const observed=maps.map(rows=>active?rows.get(item.measurement):null);
-    let label=observed.find(Boolean)?.label??item.label;
-    if (item.measurement==="pending") label="上下文 pending";
-    if (item.measurement==="write_mux") label="上下文写回选择 → D";
-    if (item.measurement==="commit") label="上下文提交";
-    if (item.measurement) label=displayLabel(item.measurement,label);
+    const label=cycleLabel(item,observed.find(Boolean),fmt);
+    const selected=cycleSelected(item);
     const group=interactive(svg,{id:item.measurement??item.id,label},()=>pickCycle(item.id),
       active&&item.kind==="module"&&item.measurement?item.measurement:item.id,active);
     group.dataset.cycleRow=item.id;
-    group.setAttribute("aria-pressed",String(selectedCycle===item.id));
-    node(group,"rect",{x:5,y,width:w-10,height:rowHeight-1,fill:selectedCycle===item.id?fig2.arithmetic.fill:i%2?"#f5f5f5":"#fff"});
-    txt(group,item.parent?23:13,y+25,(item.kind==="module"?"":"↳ ")+label,
-      {"font-size":11,fill:active?"#111":"#666"});
+    group.setAttribute("aria-pressed",String(selected));
+    node(group,"rect",{x:5,y,width:w-10,height:rowHeight-1,fill:selected?fig2.arithmetic.fill:i%2?"#f5f5f5":"#fff"});
+    cycleRowLabel(group,item,label,item.parent?23:13,y+25,active);
     for (let k=0;k<=Math.floor(last);k++) {
       const x=at(origin+k*period);
       node(group,"line",{x1:x,x2:x,y1:y,y2:y+rowHeight,stroke:"#d3d3d3","stroke-dasharray":"3 3"});
@@ -969,8 +1273,7 @@ function pairTimeline(svg,c,run) {
           if (!metrics) metrics="提交 "+cycle(tx.trace.commit_ps)+" · "+rowStatus(row);
         }
       }
-      if (!metrics) metrics=!active?"当前精度未参与":row?rowStatus(row):
-        item.kind==="path"?"RTL 依赖 · 见端点":item.measurement==="feedback"?"本上下文未保持选中":"端点未保留";
+      if (!metrics) metrics=!active?"当前精度未参与":row?rowStatus(row):missingCycleSample(item);
       if (row?.isolated_reference) metrics+=" · 隔离对照晚到";
       if (row?.capture_coincident_ps!=null) metrics+=" · 沿上变化";
       const violations=row?.timing_checks?.length;
@@ -986,15 +1289,15 @@ function pairTimeline(svg,c,run) {
   }
   txt(svg,13,h-42,"重叠窗口 "+cycle(c.pipeline.overlap_ps[0])+" → "+cycle(c.pipeline.overlap_ps[1])+
     " · T1 第二级与 T2 第一级同时工作 · 灰条按捕获沿计数",{"font-size":12});
-  txt(svg,13,h-22,"T1 组合活动并集 "+txs[0].trace.observed_activity_cycles.map(v=>v.toFixed(3)+"c").join(" / ")+
+  txt(svg,13,h-22,"全部探针的组合活动并集 · T1 "+txs[0].trace.observed_activity_cycles.map(v=>v.toFixed(3)+"c").join(" / ")+
     "  ·  T2 "+txs[1].trace.observed_activity_cycles.map(v=>v.toFixed(3)+"c").join(" / "),{"font-size":11});
   txt(svg,w-15,h-22,"全局 setup "+run.setup_ps.toFixed(2)+"ps / hold "+run.hold_ps.toFixed(2)+"ps",
     {"text-anchor":"end","font-size":11});
 }
 function draw() {
   const {r,c,t}=current();
-  architecture($("architecture"),branchOf(c.format),names[c.format]);
-  cycleIndex=alignArchitecture($("architecture"));
+  cycleIndex=drawArchitecture(c.format);
+  $("cycle-links").disabled=!$("architecture-detail").checked;
   $("summary").textContent = `核心 ${r.period_ps} ps · STA setup ${r.setup_ps.toFixed(2)} ps · hold ${r.hold_ps.toFixed(2)} ps · ctx ${t.ctx} · mask 0x${t.mask.toString(16)}`;
   $("status").textContent = `全局 STA 未通过 · 本笔数值${t.numeric_match?"与参考一致":"未通过"} · 本场景上下文读回${c.state_match?"一致":"不同"}${t.timing_violations.length?" · 捕获窗口有时序违例":""}`;
   if (c.view_mode==="dual") {
@@ -1004,10 +1307,11 @@ function draw() {
   $("wave").href=r.waveform;
   $("path").href=r.module_paths;
   $("data-link").href=r.json;
-  const pairPDF=c.view_mode==="dual" && ["I8","F16"].includes(c.format);
-  $("cycle-pdf").hidden=c.view_mode==="dual" && !pairPDF;
-  $("cycle-pdf").href=pairPDF?"pe_cycle_alignment_"+(c.format==="I8"?"int8":"fp16")+"_dual.pdf":"pe_cycle_alignment.pdf";
-  $("cycle-pdf").textContent="PDF（TT25 "+(pairPDF?names[c.format]:"INT8")+"）";
+  const pair=c.view_mode==="dual", pdfFormat=["I8","F16"].includes(c.format)?c.format:"I8";
+  const suffix=pair?(pdfFormat==="I8"?"_int8_dual":"_fp16_dual"):pdfFormat==="F16"?"_fp16":"";
+  $("cycle-pdf").hidden=pair && !["I8","F16"].includes(c.format);
+  $("cycle-pdf").href="pe_cycle_alignment"+suffix+".pdf";
+  $("cycle-pdf").textContent="模块图 PDF（TT25 "+names[pdfFormat]+"）";
   const details=$("details");
   details.replaceChildren();
   const aligned=cycleIndex.get(selectedCycle);
@@ -1023,7 +1327,7 @@ function draw() {
     row.notes || "传播区间取观测窗口内输入首次变化到输出最后一次变化。",
     `输入 ${row.inputs.slice(0,8).map(p=>pin(p)).join(", ") || "—"}${row.inputs.length>8?` · 共 ${row.inputs.length} 个探针` : ""}`,
     `首变 ${row.first_ps??"—"} ps · 稳定 ${row.stable_ps??"—"} ps · ${row.stable_signal?pin(row.stable_signal):"—"}`,
-  ] : [selection?"当前事务没有该单元的波形区间。":`中间值捕获 ${t.edges_ps[1]} ps · 结果捕获 ${t.edges_ps[2]} ps · 提交 ${t.edges_ps[3]} ps`,
+  ] : [aligned?cycleLabel(aligned,null,c.format)+" · "+missingCycleSample(aligned):`中间值捕获 ${t.edges_ps[1]} ps · 结果捕获 ${t.edges_ps[2]} ps · 提交 ${t.edges_ps[3]} ps`,
     `参考 ${t.result} · VCS ${t.sampled.result??"X/Z"}`];
   lines.unshift(t.transaction_label+" · ctx "+t.ctx+" · "+t.transaction_id);
   if (row?.residence_cycles!==undefined) lines.push("实测驻留 "+row.residence_cycles+" cycle · "+row.residence_ps.join(" → ")+" ps");
@@ -1076,7 +1380,7 @@ function pin(name) {
   const p=data.probes[name];
   return p ? p.scope+"."+p.expression : name;
 }
-for (const id of ["cycle-links","cycle-inactive"]) $(id).addEventListener("change",draw);
+for (const id of ["architecture-detail","cycle-links","cycle-inactive"]) $(id).addEventListener("change",draw);
 for(const id of controls) $(id).addEventListener("change",update);
 for(const btn of document.querySelectorAll("[data-export]")) btn.addEventListener("click",()=>{
   const svg=$(btn.dataset.export);

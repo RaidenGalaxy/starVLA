@@ -1,4 +1,10 @@
-# TSMC7 streaming PE 综合后时间轴
+# TSMC7 streaming PE 综合后时序
+
+共享算术版使用同一入口。将 `--snapshot` 指向共享版 streaming PE 的 DC 综合目录，并将 `--array-inputs` 指向同一版阵列 RTL 输入快照。报告 `index.html` 按角列出 S1 共享局部和及浮点元数据、S2 整数及浮点结果寄存器组的 setup/hold WNS 和 TNS。每组链接到对应的 PrimeTime 路径，`shared_timing.json` 记录网表身份、共享实例及真实 D 引脚。
+
+同一库和 1 ns 约束下的面积与分级时序对照由 `scripts/compare_pe_arithmetic.py` 生成。输入依次为原独立通路、仅移除核心 FP64、共享算术三个 streaming PE 综合快照。报告包含每版总面积、ALU 面积、各级 WNS/TNS 及网表身份。
+
+## 原独立通路的历史波形
 
 打开 `artifacts/pe_synth_timing/deliverables/index.html`。默认是 TT25 下 INT8 同上下文反馈的第二笔 MAC。微架构图同时展示红色整数通路、黄色 FP32 和 FP64 通路，并用灰色横条标记寄存器边界。点击其他通路的节点会切换到该通路的波形。默认微架构 SVG 和 cycle 对齐 SVG 位于同目录。
 
@@ -24,7 +30,8 @@
 从 `hardware/simd_systolic` 执行：
 
 ```bash
-python3 -B scripts/build_pe_synth_timing.py --jobs 3
+python3 -B scripts/build_pe_synth_timing.py --jobs 3 \
+  --source-root artifacts/shared_arithmetic/baseline/sources
 ```
 
 `--reuse-sta` 复用通过身份核验的 PrimeTime 报告和 SDF。已有同版 VCS 波形时，`--render-only` 重新采集时间戳和生成查看器。原始波形位于 `waveforms/{tt25,ssn40,ffn40}/wave.vcd`。每角的 STA 路径、SDF、编译回标日志、仿真日志和逐笔 JSON 分别位于 `sta/`、`vcs_builds/`、`waveforms/` 与 `deliverables/`。

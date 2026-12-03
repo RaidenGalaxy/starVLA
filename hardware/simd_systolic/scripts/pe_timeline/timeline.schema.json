@@ -77,10 +77,11 @@
       "type": "object", "required": ["key", "label", "family", "stage", "kind", "lane_scoped", "layout", "source", "detail"],
       "properties": {
         "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "label": {"type": "string"},
-        "family": {"enum": ["common", "control", "int", "fp"]}, "stage": {"enum": ["io", "s1", "s2", "out"]},
+        "family": {"enum": ["common", "control", "int", "fp", "shared"]}, "stage": {"enum": ["io", "s1", "s2", "out"]},
         "kind": {"enum": ["offer", "wait", "comb", "register", "output", "commit", "pending"]}, "lane_scoped": {"type": "boolean"},
         "layout": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0}},
         "source": {"type": "object", "required": ["path", "line", "symbol"]}, "detail": {"type": "string"},
+        "integer_operations": {"type": "array", "items": {"enum": ["MUL", "ADD", "MAC"]}},
         "operations": {"type": "array", "items": {"enum": ["MUL", "ADD", "MAC"]}}, "variants": {"type": "array", "items": {"enum": ["streaming", "standalone"]}}
       }
     },
@@ -95,8 +96,8 @@
     "transaction": {
       "type": "object", "required": ["id", "format", "format_code", "op", "tag", "ctx", "mask", "clear", "a", "b", "acc", "wave", "events", "wait"],
       "properties": {
-        "id": {"$ref": "#/$defs/cycle"}, "format": {"enum": ["I4", "I8", "I16", "F8", "F16", "I64"]},
-        "format_code": {"enum": [0, 1, 2, 4, 6, 7]}, "op": {"enum": ["MUL", "ADD", "MAC"]},
+        "id": {"$ref": "#/$defs/cycle"}, "format": {"enum": ["I4", "I8", "I16", "F8", "F16", "I32"]},
+        "format_code": {"enum": [0, 1, 2, 3, 6, 7]}, "op": {"enum": ["MUL", "ADD", "MAC"]},
         "tag": {"$ref": "#/$defs/cycle"}, "ctx": {"type": "integer", "minimum": 0, "maximum": 15},
         "mask": {"type": "integer", "minimum": 0, "maximum": 65535}, "clear": {"type": "boolean"},
         "a": {"$ref": "#/$defs/hex"}, "b": {"$ref": "#/$defs/hex"}, "acc": {"$ref": "#/$defs/hex"}, "result": {"$ref": "#/$defs/hex"},

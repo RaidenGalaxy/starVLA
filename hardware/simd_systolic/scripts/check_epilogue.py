@@ -20,7 +20,7 @@ from simd_eval.architecture import CORE_PS, MEMORY_PS
 sys.path.insert(0, str(ROOT / 'python'))
 from runtime import validated_build
 from simd_eval.epilogue import apply
-from simd_eval.reference import Format, Op, WIDTHS, ENCODINGS, gemm, to_bits, signed, encode, fp_operation
+from simd_eval.reference import COMPUTE_FORMATS, Format, Op, WIDTHS, ENCODINGS, gemm, to_bits, signed, encode, fp_operation
 from simd_eval.reporting import (write_metrics, dram_evidence, sequencer_cycle_evidence,
                                  native_prefetch_evidence, dma_link_metrics)
 
@@ -68,7 +68,7 @@ def check(build, out, dram=False, core_ps=CORE_PS, memory_ps=MEMORY_PS, timeout=
             if previous is None or previous['format'] != source or previous['shape'] != (m, k):
                 raise ValueError('invalid dependent descriptor')
             a = previous['codes']
-        # The INT64 zero-point -1 case must reach MAX64 rather than MAX64-1.
+        # Exercise signed minimum times minus one before output scaling.
         if source < Format.F4 and not dependent:
             a[0][0] = 1 << (width-1)
             b[0][0] = (-1) & ((1 << weight_width)-1)
@@ -154,25 +154,24 @@ def check(build, out, dram=False, core_ps=CORE_PS, memory_ps=MEMORY_PS, timeout=
                          logical_output_bytes=m*size)
         previous = dict(codes=result, address=cc, stride=cstride, format=destination, shape=(m, n))
 
-    destinations = [Format.I4, Format.F4, Format.F32,Format.F64] if smoke else list(Format)
-    for source in Format:
+    destinations = [Format.I4, Format.I64, Format.F4, Format.F32, Format.F64] if smoke else list(Format)
+    for source in COMPUTE_FORMATS:
         for destination in destinations:
             job(source, destination, 1, 1, 1, 0x3f800000, -1 if destination < Format.F4 else 0)
             if not smoke:
                 job(source, destination, 3, 7, 9, to_bits(Fraction(3, 8), Format.F32),
                     3 if destination < Format.F4 else 0,
                     special=source > Format.F4)
-    # One-lane sources join nibbles across PE columns, contexts and N tiles.
-    for source in (Format.I64, Format.F64):
-        for destination in (Format.I4, Format.F4):
-            job(source, destination, 3, caps['cols']*17+1, 9, to_bits(Fraction(1, 32), Format.F32))
+    # Join nibbles from packed I32 across PE columns, contexts and N tiles.
+    for destination in (Format.I4, Format.F4):
+        job(Format.I32, destination, 3, caps['cols']*2*17+1, 9, to_bits(Fraction(1, 32), Format.F32))
     for source, weight4 in ((Format.I4, False), (Format.I8, False), (Format.I8, True),
                              (Format.F4, False), (Format.F8, False)):
         for destination in destinations:
             job(source, destination, 3, 19, 9, to_bits(Fraction(3, 4), Format.F32),
                 -2 if destination < Format.F4 else 0, grouped=True, weight4=weight4)
     # Output of descriptor one is descriptor two's A; it is never host loaded.
-    for middle in (Format.I4, Format.I8, Format.F4, Format.F16, Format.F32, Format.F64):
+    for middle in (Format.I4, Format.I8, Format.F4, Format.F16, Format.F32):
         job(Format.F32, middle, 3, 3, 3, 0x3f800000, chain_output=True)
         job(middle, Format.F32, 3, 7, 3, 0x3f800000, dependent=True)
     trace = out/'commands.txt'

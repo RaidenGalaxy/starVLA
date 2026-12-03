@@ -28,7 +28,8 @@ def build(snapshot,routed=False,sdf=None,jobs=8):
     label='n7_sdf_'+digest(sdf)[:8]if sdf else'n7_routed_gates'if routed else'n7_synth_gates'
     # Reuse the authenticated interface and C++ transaction-driver snapshot.
     # The final VCS command below compiles only mapped logic + native cells.
-    out=transaction_build(kind,2,rows,rows,jobs,False,snapshot,label=label,simulator='vcs')
+    out=transaction_build(kind,2,rows,rows,jobs,False,snapshot,label=label,simulator='vcs',
+        streaming_pipeline=identity.get('streaming_pe_pipeline','baseline'))
     out=Path(out);(out/'.incomplete').write_text('mapped simulation build incomplete\n')
     gate=out/'gate_inputs';gate.mkdir(exist_ok=True);inputs=[]
     standard=[authenticate(v)for n,v in manifest['standard_cells']['views']['vlg'].items()

@@ -1,5 +1,5 @@
 """Explicit logical interfaces; runtime clocks are deliberately separate."""
-from .reference import Format, WIDTHS, ACC_WIDTHS
+from .reference import Format, COMPUTE_FORMATS, WIDTHS, ACC_WIDTHS
 from .architecture import ARCH
 
 
@@ -11,18 +11,18 @@ def hardware_contract(caps):
     has_pe = target in ('pe','array','system','gemm')
     rows, cols = caps['rows'], caps['cols']
     formats = []
-    for fmt in Format:
+    for fmt in COMPUTE_FORMATS:
         width, acc = WIDTHS[fmt], ACC_WIDTHS[fmt]
-        formats.append(dict(format=fmt.name, input_bits=width, lanes=64 // width,
+        formats.append(dict(format=fmt.name, code=int(fmt), input_bits=width, lanes=64 // width,
                             signed_integer=fmt < Format.F4,
                             full_integer_product_bits=2 * width if fmt < Format.F4 else None,
                             accumulator_bits=acc, result_bits=(64 // width) * acc,
                             native_result_bytes_per_element=acc // 8,
-                            implementation=('independent_integer_lanes' if fmt < Format.F4 else
-                                            'FP64_FMA' if fmt == Format.F64 else
-                                            'exact_expand_then_FP32_FMA')))
+                            implementation=('shared_signed_integer_MAC' if fmt < Format.F4 else
+                                            'exact_expand_then_shared_FP32_FMA')))
     result = dict(schema_version=1, operand_word_bits=64 if arithmetic else None, result_container_bits=512 if arithmetic else None,
-                  formats=formats if arithmetic else [], k_max=65536 if has_pe else None, contexts=16 if has_pe else 0,
+                  formats=formats if arithmetic else [],
+                  output_formats=[fmt.name for fmt in Format] if target=='gemm' else [], k_max=65536 if has_pe else None, contexts=16 if has_pe else 0,
                   accumulator_rule='max(32, 2*input_bits + ceil(log2(65536))) for signed integers',
                   array_a_ports=rows if array else int(arithmetic), array_b_ports=cols if array else int(arithmetic),
                   array_operand_port_bits=64, array_result_read_ports=1 if array else 0,

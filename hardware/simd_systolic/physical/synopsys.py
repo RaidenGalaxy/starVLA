@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'python')]
 from simd_eval.technology import authenticate,digest,local_manifest
 from prepare_tsmc7 import write_json,extract as extract_archive
-from simd_eval.architecture import ARCH,validate_generated_contract
+from simd_eval.architecture import ARCH,STREAMING_PE_PIPELINES,validate_generated_contract
 from timing_audit import (annotation_problems,check_timing_problems,coverage_problems,
                           spef_header_problems,starrc_warning_problems,spef_network_counts,
                           timing_violation_totals)
@@ -212,17 +212,19 @@ def libraries(manifest,out):
     write_json(index,data);return data
 
 
-def snapshot(kind,rows,out,streaming=False):
+def snapshot(kind,rows,out,streaming=False,streaming_pipeline='baseline'):
     from build import elaborate,sources,rtl_digest
     generated=out/'generated';inputs=out/'inputs'
     # Extract exactly the module emitted inside the real array. FIRRTL prunes
     # tied MAC/ready/tag ports there; a standalone PE has a different interface
     # and must never be substituted for the array component.
-    elaborate('gemm'if streaming else kind,2,2 if streaming else rows,2 if streaming else rows,generated)
+    elaborate('gemm'if streaming else kind,2,2 if streaming else rows,2 if streaming else rows,generated,
+              streaming_pipeline=streaming_pipeline)
     capabilities=json.loads((generated/'capabilities.json').read_text())
     validate_generated_contract(capabilities)
     if streaming:
-        capabilities.update(target='pe',rows=1,cols=1,streaming_pe=True,component_source='GemmSystem 2x2 / SimdPE')
+        capabilities.update(target='pe',rows=1,cols=1,streaming_pe=True,output_formats=[],
+                            component_source='GemmSystem 2x2 / SimdPE')
         write_json(generated/'capabilities.json',capabilities)
     if inputs.exists():shutil.rmtree(inputs)
     inputs.mkdir(parents=True)
@@ -232,7 +234,8 @@ def snapshot(kind,rows,out,streaming=False):
     return dict(scope=kind,stages=2,rows=rows,cols=rows,architecture_sha256=ARCH['architecture_sha256'],rtl_digest_schema=2,
         rtl_sha256=rtl_digest(sorted([*inputs.glob('*.sv'),*inputs.glob('*.v')]),inputs/'common_cells'),
         source_files={str(p.relative_to(out)):digest(p)for p in inputs.rglob('*')if p.is_file()},
-        process='tsmc7',streaming_pe=streaming,formats=json.loads((generated/'capabilities.json').read_text())['formats'])
+        process='tsmc7',streaming_pe=streaming,streaming_pe_pipeline=streaming_pipeline,
+        formats=capabilities['formats'])
 
 
 def namespaced_component(manifest,refs,shared):
@@ -305,7 +308,7 @@ def run_synthesis(manifest,refs,out,identity,body):
     write_json(out/'build_identity.json',identity);return identity
 
 
-def synthesize(manifest,refs,out,kind,rows,jobs,streaming=False):
+def synthesize(manifest,refs,out,kind,rows,jobs,streaming=False,streaming_pipeline='baseline'):
     if ARCH['process']!='tsmc7':raise RuntimeError('N7 flow requires the active N7 architecture')
     out.mkdir(parents=True,exist_ok=True)
     if (out/'build_identity.json').exists():
@@ -315,7 +318,7 @@ def synthesize(manifest,refs,out,kind,rows,jobs,streaming=False):
             if (out/name).exists():shutil.copy2(out/name,previous/name)
         for name in('inputs','generated'):
             if (out/name).exists():shutil.copytree(out/name,previous/name)
-    identity=snapshot(kind,rows,out,streaming);write_json(out/'build_identity.json',identity)
+    identity=snapshot(kind,rows,out,streaming,streaming_pipeline);write_json(out/'build_identity.json',identity)
     inputs=out/'inputs';macro=manifest['sram']['native']
     native=Path(manifest['sram']['views']['verilog']['path']).name
     files=[p for p in sorted(inputs.glob('*.sv'))if p.name!=native]
@@ -330,6 +333,8 @@ def synthesize(manifest,refs,out,kind,rows,jobs,streaming=False):
         checkpoint=json.loads((shared/'synth/build_identity.json').read_text())
         if not checkpoint.get('streaming_pe')or checkpoint['architecture_sha256']!=ARCH['architecture_sha256']:
             raise RuntimeError('PE component is not the selected streaming architecture')
+        if checkpoint.get('streaming_pe_pipeline','baseline')!=streaming_pipeline:
+            raise RuntimeError('PE component uses a different streaming pipeline')
         if checkpoint['library_identity']!=refs['source_identity']:raise RuntimeError('Mapped PE uses different native libraries')
         relevant=['SimdPE.sv','SimdAlu.sv',*[p.name for p in (ROOT/'rtl').glob('*.sv')if p.name not in('Asap7SramMacro.sv','Asap7SramWrapper.sv','SimdFpHF.sv','SimdFpHF12.sv')],
                   *[p.name for p in (ROOT/'vendor').glob('*.sv')]]
@@ -340,8 +345,8 @@ def synthesize(manifest,refs,out,kind,rows,jobs,streaming=False):
             if digest(path)!=digest(shared/'synth/inputs/common_cells'/path.name):raise RuntimeError('Mapped PE header differs: '+path.name)
         namespace=namespaced_component(manifest,refs,shared)
         # Import structural logic after elaboration, with names absent from
-        # the parent checkpoint. Reusing its old names lets link prefer the
-        # stale FP64 template over the newly imported implementation.
+        # the parent checkpoint. Reusing its old names lets link prefer a
+        # stale parameterized template over the newly imported implementation.
         component=f'''
 set pe_instances [get_cells -hierarchical -filter {{ref_name == SimdPE}}]
 if {{[sizeof_collection $pe_instances] != {rows*rows}}} {{error "Shared PE instance count differs"}}
@@ -681,7 +686,9 @@ def verify_sram_pg_qualification(path):
 
 
 PNR_CHECKPOINTS=('floorplan','initial_place','initial_drc','initial_opto','final_place','final_opto',
-                 'placed','cts','routed_initial')
+                 'placed','cts','routed_initial','route_eco_ssn40_ffn40','route_eco_ss0_ff0',
+                 'route_eco_ss125_ff125','route_eco_tt25_tt85','route_optimized')
+ROUTE_OPTIMIZERS=('route_opt','pt_eco')
 
 
 def checkpoint_attempt(out,checkpoint):
@@ -697,7 +704,11 @@ def checkpoint_attempt(out,checkpoint):
 
 
 def place_route(manifest,refs,out,synth,formal,jobs,resume_from=None,*,previous_recipe_sha256=None,
-                previous_policy_sha256=None):
+                previous_policy_sha256=None,route_optimizer='route_opt'):
+    if route_optimizer not in ROUTE_OPTIMIZERS:
+        raise ValueError('Unknown post-route optimizer: '+route_optimizer)
+    if resume_from and resume_from.startswith('route_eco_') and route_optimizer!='pt_eco':
+        raise ValueError('ECO pair checkpoints require the pt_eco optimizer')
     require_stage(synth/'synthesis.json');require_equivalence(formal,synth)
     identity=json.loads((synth/'build_identity.json').read_text())
     profile=json.loads((ROOT/'configs/tsmc7_physical.json').read_text())
@@ -726,6 +737,7 @@ def place_route(manifest,refs,out,synth,formal,jobs,resume_from=None,*,previous_
         macro_pg_qualification_sha256=digest(qualification)if qualification else None,
         implementation_tcl_sha256=digest(ROOT/'physical/tsmc7_pnr.tcl'),
         physical_policy_sha256=digest(ROOT/'configs/tsmc7_physical.json'))
+    if route_optimizer!='route_opt':source['route_optimizer']=route_optimizer
     out.mkdir(parents=True,exist_ok=True)
     binding=out/'implementation_source.json'
     append_svf=False
@@ -733,9 +745,15 @@ def place_route(manifest,refs,out,synth,formal,jobs,resume_from=None,*,previous_
         if resume_from not in PNR_CHECKPOINTS:raise ValueError('Unknown implementation checkpoint: '+resume_from)
         previous_source=json.loads(binding.read_text())
         expected=source.copy()
+        # A routed_initial checkpoint predates either optimizer. Changing
+        # the optimizer is safe here, but never on its optimized output.
+        if resume_from=='routed_initial':
+            expected.pop('route_optimizer',None)
+            if 'route_optimizer' in previous_source:
+                expected['route_optimizer']=previous_source['route_optimizer']
         if previous_recipe_sha256:
-            if resume_from not in ('floorplan','initial_drc','initial_opto','final_place'):
-                raise ValueError('Placement recipe updates require a checkpoint before final optimization')
+            if resume_from not in ('floorplan','initial_drc','initial_opto','final_place','routed_initial'):
+                raise ValueError('Recipe updates require an authorized placement or initial routing checkpoint')
             expected['implementation_tcl_sha256']=previous_recipe_sha256
         if previous_policy_sha256:
             if resume_from!='final_place' or not previous_recipe_sha256:
@@ -789,7 +807,7 @@ def place_route(manifest,refs,out,synth,formal,jobs,resume_from=None,*,previous_
         macro_pg_marker_sha256=macro_policy['marker_sha256']if macro_policy else '',
         pg_audit_script=ROOT/'physical/pg_audit.py',python_executable=sys.executable,
         placement_rules=rules[0],antenna_rules=antenna,stream_map=maps[0],gds_files=gds,resume_from=resume_from or'',
-        append_svf=int(append_svf),
+        append_svf=int(append_svf),route_optimizer=route_optimizer,pt_executable=TOOLS['pt_shell'],
         cdc_helper=ROOT/'physical/tsmc7_constraints.tcl')
     body=''
     for name,value in variables.items():
@@ -824,6 +842,7 @@ def place_route(manifest,refs,out,synth,formal,jobs,resume_from=None,*,previous_
            and all(values==[0]for values in connectivity.values())
            and not power_problems)
     write_json(out/'implementation.json',dict(**result,rtl_sha256=identity['rtl_sha256'],
+        route_optimizer=route_optimizer,
         physical_policy_sha256=digest(ROOT/'configs/tsmc7_physical.json'),
         implementation_script_sha256=digest(ROOT/'physical/tsmc7_pnr.tcl'),
         physical_frequency_certified=False,route_clean_certified=clean,
@@ -1044,17 +1063,28 @@ def main():
     parser.add_argument('--rows',type=int,choices=[1,2,8],default=8)
     parser.add_argument('--jobs',type=int,default=8)
     parser.add_argument('--streaming',action='store_true',help='map the actual array PE as a reusable component')
+    parser.add_argument('--streaming-pe-pipeline',choices=STREAMING_PE_PIPELINES,default='baseline')
     parser.add_argument('--resume-from',choices=PNR_CHECKPOINTS,help='resume an authenticated saved PnR checkpoint')
+    parser.add_argument('--route-optimizer',choices=ROUTE_OPTIMIZERS,default='route_opt',
+                        help='post-route timing and electrical optimization engine')
     args=parser.parse_args();out=args.out.resolve();manifest=local_manifest()
     refs=libraries(manifest,out/'libraries')
     if args.streaming and(args.target!='pe'or args.rows!=1):raise ValueError('--streaming requires --target pe --rows 1')
     scope=out/(args.target+str(args.rows)+('_streaming'if args.streaming else''))
-    if args.stage=='synth':synthesize(manifest,refs,scope/'synth',args.target,args.rows,args.jobs,args.streaming)
+    if args.stage=='synth':
+        synthesize(manifest,refs,scope/'synth',args.target,args.rows,args.jobs,args.streaming,args.streaming_pe_pipeline)
+    elif (scope/'synth/build_identity.json').is_file():
+        identity=json.loads((scope/'synth/build_identity.json').read_text())
+        if identity.get('streaming_pe_pipeline','baseline')!=args.streaming_pe_pipeline:
+            raise ValueError('physical checkpoint uses a different streaming PE pipeline')
     if args.stage=='recover-synth':recover_synthesis(manifest,refs,scope/'synth',args.jobs)
     if args.stage=='constraints':audit_constraints(manifest,refs,scope/'constraints',scope/'synth')
     if args.stage=='equiv':equivalent(manifest,refs,scope/'formal',scope/'synth')
     if args.resume_from and args.stage!='pnr':raise ValueError('--resume-from requires --stage pnr')
-    if args.stage=='pnr':place_route(manifest,refs,scope/'pnr',scope/'synth',scope/'formal',args.jobs,args.resume_from)
+    if args.route_optimizer!='route_opt' and args.stage!='pnr':
+        raise ValueError('--route-optimizer requires --stage pnr')
+    if args.stage=='pnr':place_route(manifest,refs,scope/'pnr',scope/'synth',scope/'formal',args.jobs,args.resume_from,
+                                    route_optimizer=args.route_optimizer)
     if args.stage=='extract':extract(manifest,scope/'extraction',scope/'pnr',args.jobs)
     if args.stage=='routed-equiv':equivalent(manifest,refs,scope/'routed_formal',scope/'synth',scope/'pnr/routed.v')
     if args.stage=='sta':timing(manifest,refs,scope/'sta',scope)

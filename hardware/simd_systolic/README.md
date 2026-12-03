@@ -1,6 +1,6 @@
 # 固定两级 SIMD 脉动阵列（TSMC N7）
 
-Chisel / SystemVerilog / VCS / Verilator / DRAMSim3 工程。固定 8×8、两级算术流水、16 个上下文，支持全部 11 种运行时格式；单 PE 与 2×2 用于分级验证。
+Chisel / SystemVerilog / VCS / Verilator / DRAMSim3 工程。固定 8×8、两级算术流水、16 个上下文，支持九种运行时计算格式。单 PE 与 2×2 用于分级验证。
 
 | 项目 | 当前目标 |
 |---|---|
@@ -12,6 +12,18 @@ Chisel / SystemVerilog / VCS / Verilator / DRAMSim3 工程。固定 8×8、两�
 | 物理工具 | Design Compiler、Formality、ICC2、StarRC、PrimeTime |
 
 功能通过、综合完成和布局布线完成分别记录。频率仍是验收目标，只有完整物理及多角检查通过才能认证。当前执行状态与限制见 [N7 迁移记录](MIGRATION_TSMC7.md)。
+
+## 两级共享算术
+
+各 PE 和辅助 ALU 在 INT/FP 模式间复用 Booth 部分积、压缩树和分块前缀进位网络。每个 lane 的压缩树接收本 lane 的两条乘积行和一条加数行。S1 对齐加数并保存分块和及进位信息。S2 解析进位，再输出整数结果或完成浮点规格化和 RNE。浮点侧仅接收 FP4/FP8 的 lane 在 S2 并行计算局部首位，并利用输入指数范围缩短规格化路径。16 个独立上下文支持 II=1。
+
+计算格式编码为 0–3、5–9。I64 编码 4 和 F64 编码 10 用于 `GemmDescriptor.outputFormat`，在存储时钟域对缩放后的 FP32 结果做写回转换。能力清单的 `formats` 和 `output_formats` 分别列出两类格式，`format_capabilities` 列出计算格式的实际编码及位宽。
+
+[INT64 移除后的架构评审与测量](docs/review/INT64_CORE_REMOVAL.md)
+
+[PE S2 时序平衡实验与验证](docs/review/PE_S2_TIMING_BALANCE.md)
+
+[四级 Streaming PE 与签核门槛](docs/review/PE_FOUR_STAGE.md)
 
 ## 配置与本机准备
 

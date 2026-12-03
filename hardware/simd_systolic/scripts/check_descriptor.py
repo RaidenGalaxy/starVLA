@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'python'))
 import sys as _architecture_sys
 _architecture_sys.path.insert(0,str(ROOT/'python'))
 from simd_eval.architecture import CORE_PS, MEMORY_PS
-from simd_eval.reference import Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,gemm,to_bits,fp_operation,narrow32,signed
+from simd_eval.reference import COMPUTE_FORMATS, Format,Op,WIDTHS,ACC_WIDTHS,ENCODINGS,gemm,to_bits,fp_operation,narrow32,signed
 from simd_eval.hardware_contract import hardware_contract
 from simd_eval.validation import require_output_bytes
 from simd_eval.reporting import write_metrics,utilization,workload_hash,numerical_errors,dram_evidence,sequencer_cycle_evidence,dma_link_metrics,native_prefetch_evidence,epilogue_evidence
@@ -16,8 +16,7 @@ from simd_eval.quantization import quantize
 from runtime import validated_build,default_build
 
 
-K_BOUNDARY_CASES={f'{fmt.name}-{k}':(fmt,1,1,k)
-                  for fmt in (Format.I32,Format.I64)for k in (65535,65536)}
+K_BOUNDARY_CASES={f'I32-{k}':(Format.I32,1,1,k) for k in (65535,65536)}
 
 
 def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False,npz=None,format='BF16',mode='symmetric',group_log2=5,build_dir=None,timeout=None,dram_config=None,memory_ps=MEMORY_PS,reference_backend='rational',prefetch=True,output_format=None,output_scale='1',output_zero_point=0,k_boundary=False,k_boundary_case=None):
@@ -40,11 +39,11 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
     rng=random.Random(1701);commands=[];expected={};jobs={};total_macs=0
     if caps.get('autonomous_prefetch'):commands.append(f'V {int(prefetch)}\n')
     if output:commands.append(f'O 1 {int(Format[output_format])} {output["output_scale_bits"]:x} {output_zero_point}\n')
-    cases=[(fmt,m,n,k)for fmt in Format for m,n,k in [(1,1,1),(7,19,65)]]
-    cases += [(Format.I4,3,cols*16*17+3,9),(Format.F64,3,cols*17+1,17)]
-    if smoke:cases=[(fmt,1,1,1)for fmt in Format]+[(Format.I4,3,39,9),(Format.F64,3,3,3)]
-    initial_indices=set(range(len(cases),len(cases)+len(Format)))
-    cases += [(fmt,3,7,9)for fmt in Format]
+    cases=[(fmt,m,n,k)for fmt in COMPUTE_FORMATS for m,n,k in [(1,1,1),(7,19,65)]]
+    cases += [(Format.I4,3,cols*16*17+3,9),(Format.I32,3,cols*2*17+1,17)]
+    if smoke:cases=[(fmt,1,1,1)for fmt in COMPUTE_FORMATS]+[(Format.I4,3,39,9),(Format.I32,3,3,3)]
+    initial_indices=set(range(len(cases),len(cases)+len(COMPUTE_FORMATS)))
+    cases += [(fmt,3,7,9)for fmt in COMPUTE_FORMATS]
     mixed_index=len(cases);cases.append((Format.I8,3,39,9))
     dequant_indices=set(range(len(cases),len(cases)+2))if caps.get('w4a16_dequant')else set()
     if dequant_indices:cases += [(Format.F16,3,19,17),(Format.BF16,3,19,17)]
@@ -116,7 +115,7 @@ def check(stages=2,rows=2,cols=2,dram=False,out=None,core_ps=CORE_PS,smoke=False
         initial=None
         if accumulate:
             initial=[[( ((-1 if (i+j)%2 else 1)*(1<<(aw-3))+rng.randrange(-9,10))&((1<<aw)-1)
-                if fmt<Format.F4 else to_bits(Fraction(i-j,4),Format.F64 if fmt==Format.F64 else Format.F32))
+                if fmt<Format.F4 else to_bits(Fraction(i-j,4),Format.F32))
                 for j in range(n)]for i in range(m)]
         began=time.perf_counter()
         if reference_backend=='cpu':
@@ -297,7 +296,7 @@ if __name__=='__main__':
     p.add_argument('--npz');p.add_argument('--format',choices=['F16','BF16'],default='BF16');p.add_argument('--mode',choices=['symmetric','W4A16'],default='symmetric');p.add_argument('--group-log2',type=int,default=5);p.add_argument('--build-dir')
     p.add_argument('--output-format',choices=[fmt.name for fmt in Format]);p.add_argument('--output-scale',default='1',help='multiply by this FP32 scale before output RNE conversion')
     p.add_argument('--output-zero-point',type=int,default=0)
-    p.add_argument('--k-boundary',action='store_true',help='run I32/I64 full GEMM at K=65535 and K=65536')
+    p.add_argument('--k-boundary',action='store_true',help='run I32 full GEMM at K=65535 and K=65536')
     p.add_argument('--k-boundary-case',choices=K_BOUNDARY_CASES,help='run one independent K-boundary descriptor')
     p.add_argument('--timeout',type=int,help='host runtime limit in seconds; default scales with PE count');p.add_argument('--dram-config');a=p.parse_args()
     check(a.stages,a.rows,a.cols if a.cols is not None else a.rows,a.dram,a.out,a.core_ps,a.smoke,a.npz,a.format,a.mode,a.group_log2,a.build_dir,a.timeout,a.dram_config,a.memory_ps,a.reference_backend,a.prefetch,a.output_format,a.output_scale,a.output_zero_point,a.k_boundary,a.k_boundary_case)
